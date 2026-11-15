@@ -582,3 +582,10 @@
   font-size: 0.85rem;
   font-weight: 700;
 }
+
+.header-right{
+  display: flex;
+ justify-content: space-between;
+ gap:10px;
+    align-items: center;
+}
