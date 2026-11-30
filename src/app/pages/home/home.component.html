@@ -8,7 +8,7 @@
   <div class="dashboard-page">
 
   <!-- GOOGLE FORMS "START A NEW FORM" TEMPLATES SECTION -->
-  <section class="templates-section">
+  <section class="templates-section" *ngIf="!isAdmin()">
     <div class="templates-section-inner">
       <div class="templates-header">
         <div class="templates-title-group">
@@ -73,31 +73,92 @@
   <div class="dashboard-container">
     <div class="dashboard-header">
       <div class="header-left">
-        <h2>Your Forms</h2>
+        <h2>{{ isAdmin() ? 'Workspace Dashboard' : 'Your Forms Dashboard' }}</h2>
         <span class="badge">{{ formCount() }} Total</span>
-        <p>Manage your form definitions and view responses</p>
-      </div>
-
-      <div class="header-center">
-        <div class="search-box">
-          <mat-icon>search</mat-icon>
-          <input type="text" [ngModel]="searchQuery()" (ngModelChange)="onSearchChange($event)" placeholder="Search forms by name...">
-          <button *ngIf="searchQuery()" (click)="clearSearch()" class="clear-btn">
-            <mat-icon>close</mat-icon>
-          </button>
-        </div>
+        <p>{{ isAdmin() ? 'Monitor forms across your workspace.' : 'Track your forms and response activity.' }}</p>
       </div>
 
       <div class="header-right">
-         <button title = "Refresh Data" class="primary-btn" (click)="loadForms()">
+         <button type="button" title="Refresh data" aria-label="Refresh data" class="dashboard-icon-btn" (click)="loadForms()">
           <mat-icon>refresh</mat-icon>
         </button>
-        <button class="primary-btn" (click)="createNewForm()">
+        <button type="button" class="primary-btn dashboard-create-btn" (click)="createNewForm()">
           <mat-icon>add</mat-icon>
           Create New Form
         </button>
       </div>
     </div>
+
+    <section class="dashboard-summary" aria-label="Filtered form activity">
+      <article class="dashboard-stat total-stat">
+        <span class="stat-icon"><mat-icon>description</mat-icon></span>
+        <span><small>Forms</small><strong>{{ summary().totalForms }}</strong></span>
+      </article>
+      <article class="dashboard-stat draft-stat">
+        <span class="stat-icon"><mat-icon>edit_note</mat-icon></span>
+        <span><small>Draft</small><strong>{{ summary().draftForms }}</strong></span>
+      </article>
+      <article class="dashboard-stat published-stat">
+        <span class="stat-icon"><mat-icon>check_circle</mat-icon></span>
+        <span><small>Published</small><strong>{{ summary().publishedForms }}</strong></span>
+      </article>
+      <article class="dashboard-stat response-stat">
+        <span class="stat-icon"><mat-icon>bar_chart</mat-icon></span>
+        <span><small>Responses</small><strong>{{ summary().totalResponses }}</strong></span>
+      </article>
+    </section>
+
+    <section class="dashboard-filters" aria-label="Filter forms">
+      <label class="dashboard-search">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input
+          type="search"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="onSearchChange($event)"
+          placeholder="Search forms..."
+          aria-label="Search forms">
+      </label>
+
+      <label class="filter-field">
+        <span>Status</span>
+        <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); onFilterChange()">
+          <option value="all">All statuses</option>
+          <option value="draft">Draft</option>
+          <option value="published">Published</option>
+          <option value="archived">Archived</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Ownership</span>
+        <select [ngModel]="ownershipFilter()" (ngModelChange)="ownershipFilter.set($event); onFilterChange()">
+          <option value="all">All forms</option>
+          <option value="owned">Owned by me</option>
+          <option value="shared">Shared with me</option>
+          <option *ngIf="isAdmin()" value="not-owned">Not owned or shared</option>
+        </select>
+      </label>
+
+      <label class="filter-field date-type-filter">
+        <span>Date by</span>
+        <select [ngModel]="dateField()" (ngModelChange)="dateField.set($event); onFilterChange()">
+          <option value="created">Created</option>
+          <option value="modified">Last modified</option>
+        </select>
+      </label>
+
+      <label class="filter-field date-filter">
+        <span>From</span>
+        <input type="date" [ngModel]="dateFrom()" (ngModelChange)="dateFrom.set($event); onFilterChange()">
+      </label>
+
+      <label class="filter-field date-filter">
+        <span>To</span>
+        <input type="date" [ngModel]="dateTo()" (ngModelChange)="dateTo.set($event); onFilterChange()">
+      </label>
+
+      <button class="clear-filters-btn" type="button" (click)="clearFilters()">Clear filters</button>
+    </section>
 
     <div class="dashboard-content">
 
@@ -110,7 +171,12 @@
         <span class="fb-loader-text">Loading forms...</span>
       </div>
 
-      <ng-container *ngIf="!isLoading">
+      <div class="dashboard-error" *ngIf="!isLoading && errorMessage()" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="primary-btn" (click)="loadForms()">Try again</button>
+      </div>
+
+      <ng-container *ngIf="!isLoading && !errorMessage()">
         <div class="form-grid" *ngIf="forms().length > 0; else noForms">
           <div class="form-card" *ngFor="let form of forms()">
             <div class="card-header">
@@ -170,11 +236,17 @@
               <mat-icon>note_add</mat-icon>
             </div>
             <h3>No Forms Found</h3>
-            <p>You haven't created any forms yet. Click the button below to start building.</p>
-            <button class="primary-btn" (click)="createNewForm()">
-              <mat-icon>add</mat-icon>
-              Create New Form
-            </button>
+            <p>No forms match the current filters. Clear filters or create a new form to get started.</p>
+            <div class="empty-state-actions">
+              <button type="button" class="secondary-btn" (click)="clearFilters()">
+                <mat-icon>filter_alt_off</mat-icon>
+                Clear filters
+              </button>
+              <button type="button" class="primary-btn" (click)="createNewForm()">
+                <mat-icon>add</mat-icon>
+                Create New Form
+              </button>
+            </div>
           </div>
         </ng-template>
 

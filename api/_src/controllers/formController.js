@@ -5,13 +5,13 @@ const User = require('../models/User');
 // Save or Update a Form Config
 exports.saveOrUpdateForm = async (req, res) => {
   try {
-    const { name, displayName, config, _id, createdBy } = req.body;
+    const { name, displayName, config, _id } = req.body;
     const filter = _id ? { _id } : { name };
     const isExistingForm = await Form.find({ name: name });
     if (isExistingForm.length > 0 && !_id) {
       return res.status(400).json({ error: 'Form already exists' });
     }
-    const creatorId = createdBy || req.user?.user;
+    const creatorId = req.user?.user;
     const creatorUser = creatorId ? await User.findById(creatorId).select('email') : null;
 
     let form = await Form.findOneAndUpdate(
@@ -21,7 +21,8 @@ exports.saveOrUpdateForm = async (req, res) => {
           name,
           displayName,
           config,
-          updatedAt: Date.now()
+          updatedAt: Date.now(),
+          modifiedBy: creatorId
         },
         $setOnInsert: {
           createdAt: Date.now(),
@@ -44,10 +45,15 @@ exports.saveOrUpdateForm = async (req, res) => {
 // Get All Form Definitions
 exports.getAllForms = async (req, res) => {
   try {
+    const userId = req.user?.user;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
     let query = {
       $or: [
-        { createdBy: req.query.createdBy },
-        { "assignments.userId": req.query.createdBy }
+        { createdBy: userId },
+        { "assignments.userId": userId }
       ]
     };
 
@@ -68,24 +74,322 @@ exports.getAllForms = async (req, res) => {
 
     const counts = await Response.aggregate([
       {
+        $match: {
+          formId: { $in: forms.map(form => form.name) }
+        }
+      },
+      {
         $group: {
-          _id: "$formId",
+          _id: '$formId',
           responseCount: { $sum: 1 }
         }
       }
     ]);
 
     const countMap = new Map(
-      counts.map(c => [c._id.toString(), c.responseCount])
+      counts.map(c => [c._id, c.responseCount])
     );
 
     const formsWithCounts = forms.map(form => ({
       ...form,
-      responseCount: countMap.get(form._id.toString()) || 0
+      responseCount: countMap.get(form.name) ?? 0
     }));
     res.json(formsWithCounts);
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+};
+
+exports.getFormsDashboard = async (req, res) => {
+  try {
+    const userId = req.user?.user;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const actor = await User.findById(userId).select('role');
+    if (!actor) {
+      return res.status(401).json({ error: 'User not found' });
+    }
+
+    const status = req.query.status || 'all';
+    if (!['all', 'draft', 'published', 'archived'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid form status filter' });
+    }
+
+    const ownership = req.query.ownership || 'all';
+    if (!['all', 'owned', 'shared', 'not-owned'].includes(ownership) ||
+        (actor.role !== 'admin' && ownership === 'not-owned')) {
+      return res.status(400).json({ error: 'Invalid ownership filter' });
+    }
+
+    const dateField = req.query.dateField || 'created';
+    if (!['created', 'modified'].includes(dateField)) {
+      return res.status(400).json({ error: 'Invalid date field' });
+    }
+
+    const search = typeof req.query.name === 'string' ? req.query.name.trim() : '';
+    if (search.length > 100) {
+      return res.status(400).json({ error: 'Search query must be 100 characters or fewer' });
+    }
+
+    const parseDate = value => {
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return null;
+      }
+      const date = new Date(`${value}T00:00:00.000Z`);
+      return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value
+        ? null
+        : date;
+    };
+
+    const from = req.query.from ? parseDate(req.query.from) : null;
+    const to = req.query.to ? parseDate(req.query.to) : null;
+    if ((req.query.from && !from) || (req.query.to && !to)) {
+      return res.status(400).json({ error: 'Date filters must use YYYY-MM-DD format' });
+    }
+    if (from && to && from > to) {
+      return res.status(400).json({ error: 'Start date must not be after end date' });
+    }
+
+    const userIdString = String(userId);
+    const conditions = [];
+    if (actor.role !== 'admin') {
+      conditions.push({
+        $or: [
+          { createdBy: userIdString },
+          { 'assignments.userId': userIdString }
+        ]
+      });
+    }
+
+    if (ownership === 'owned') {
+      conditions.push({
+        $or: [
+          { createdBy: userIdString },
+          { assignments: { $elemMatch: { userId: userIdString, role: 'owner' } } }
+        ]
+      });
+    } else if (ownership === 'shared') {
+      conditions.push({
+        createdBy: { $ne: userIdString },
+        assignments: { $elemMatch: { userId: userIdString, role: { $ne: 'owner' } } }
+      });
+    } else if (ownership === 'not-owned') {
+      conditions.push({
+        createdBy: { $ne: userIdString },
+        assignments: { $not: { $elemMatch: { userId: userIdString } } }
+      });
+    }
+
+    if (status !== 'all') {
+      conditions.push({ status });
+    }
+    if (search) {
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      conditions.push({
+        $or: [
+          { name: { $regex: escapedSearch, $options: 'i' } },
+          { displayName: { $regex: escapedSearch, $options: 'i' } }
+        ]
+      });
+    }
+    if (from || to) {
+      const dateRange = {};
+      if (from) {
+        dateRange.$gte = from;
+      }
+      if (to) {
+        const endOfDay = new Date(to);
+        endOfDay.setUTCHours(23, 59, 59, 999);
+        dateRange.$lte = endOfDay;
+      }
+      conditions.push({ [dateField === 'created' ? 'createdAt' : 'updatedAt']: dateRange });
+    }
+
+    const query = conditions.length ? { $and: conditions } : {};
+    const forms = await Form.find(query)
+      .select('name displayName status config draftConfig publishedConfig createdAt updatedAt createdBy modifiedBy assignments')
+      .sort({ updatedAt: -1, _id: -1 })
+      .lean();
+
+    const [totalForms, draftForms, publishedForms, archivedForms, responseCounts] = await Promise.all([
+      Form.countDocuments(query),
+      Form.countDocuments({ $and: [query, { status: 'draft' }] }),
+      Form.countDocuments({ $and: [query, { status: 'published' }] }),
+      Form.countDocuments({ $and: [query, { status: 'archived' }] }),
+      forms.length
+        ? Response.aggregate([
+            { $match: { formId: { $in: forms.map(form => form.name) } } },
+            { $group: { _id: '$formId', responseCount: { $sum: 1 } } }
+          ])
+        : Promise.resolve([])
+    ]);
+
+    const responseCountByFormName = new Map(
+      responseCounts.map(count => [count._id, count.responseCount])
+    );
+    const dashboardForms = forms.map(form => ({
+      ...form,
+      responseCount: responseCountByFormName.get(form.name) ?? 0
+    }));
+
+    res.json({
+      forms: dashboardForms,
+      summary: {
+        totalForms,
+        draftForms,
+        publishedForms,
+        archivedForms,
+        totalResponses: dashboardForms.reduce((total, form) => total + form.responseCount, 0)
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+exports.getAdminForms = async (req, res) => {
+  try {
+    const userId = req.user?.user;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const actor = await User.findById(userId).select('role');
+    if (!actor) {
+      return res.status(401).json({ error: 'User not found' });
+    }
+    if (actor.role !== 'admin') {
+      return res.status(403).json({ error: 'Administrator access required' });
+    }
+
+    const page = req.query.page === undefined ? 1 : Number(req.query.page);
+    const requestedPageSize = req.query.pageSize === undefined ? 10 : Number(req.query.pageSize);
+    if (!Number.isInteger(page) || page < 1 ||
+        !Number.isInteger(requestedPageSize) || requestedPageSize < 1) {
+      return res.status(400).json({ error: 'Page and pageSize must be positive integers' });
+    }
+    const pageSize = Math.min(requestedPageSize, 100);
+
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    if (search.length > 100) {
+      return res.status(400).json({ error: 'Search query must be 100 characters or fewer' });
+    }
+
+    const ownership = req.query.ownership || 'all';
+    if (!['all', 'owned', 'shared', 'not-owned'].includes(ownership)) {
+      return res.status(400).json({ error: 'Invalid ownership filter' });
+    }
+
+    const conditions = [];
+    if (search) {
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      conditions.push({
+        $or: [
+          { name: { $regex: escapedSearch, $options: 'i' } },
+          { displayName: { $regex: escapedSearch, $options: 'i' } }
+        ]
+      });
+    }
+    if (ownership === 'owned') {
+      conditions.push({
+        $or: [
+          { createdBy: String(userId) },
+          { assignments: { $elemMatch: { userId: String(userId), role: 'owner' } } }
+        ]
+      });
+    } else if (ownership === 'shared') {
+      conditions.push({
+        createdBy: { $ne: String(userId) },
+        assignments: { $elemMatch: { userId: String(userId), role: { $ne: 'owner' } } }
+      });
+    } else if (ownership === 'not-owned') {
+      conditions.push({
+        createdBy: { $ne: String(userId) },
+        assignments: { $not: { $elemMatch: { userId: String(userId) } } }
+      });
+    }
+    const query = conditions.length ? { $and: conditions } : {};
+
+    const [forms, filteredTotal, totalForms, draftForms, publishedForms] = await Promise.all([
+      Form.find(query)
+        .select('name displayName status currentPublishedVersion latestVersion draftConfig config publishedConfig createdBy modifiedBy createdAt updatedAt assignments')
+        .sort({ updatedAt: -1, _id: -1 })
+        .skip((page - 1) * pageSize)
+        .limit(pageSize)
+        .lean(),
+      Form.countDocuments(query),
+      Form.countDocuments({}),
+      Form.countDocuments({ status: 'draft' }),
+      Form.countDocuments({ status: 'published' })
+    ]);
+
+    const responseCounts = forms.length
+      ? await Response.aggregate([
+          { $match: { formId: { $in: forms.map(form => form.name) } } },
+          { $group: { _id: '$formId', responseCount: { $sum: 1 } } }
+        ])
+      : [];
+    const responseCountByFormName = new Map(
+      responseCounts.map(count => [count._id, count.responseCount])
+    );
+
+    const userIds = [...new Set(
+      forms
+        .flatMap(form => [form.createdBy, form.modifiedBy])
+        .filter(id => typeof id === 'string' && /^[a-f\d]{24}$/i.test(id))
+    )];
+    const users = userIds.length
+      ? await User.find({ _id: { $in: userIds } }).select('username email').lean()
+      : [];
+    const userById = new Map(
+      users.map(user => [String(user._id), user.username || user.email || 'Unknown'])
+    );
+
+    const rows = forms.map(form => {
+      const fields = [form.draftConfig, form.config, form.publishedConfig]
+        .find(config => Array.isArray(config) && config.length > 0) || [];
+
+      return {
+        _id: String(form._id),
+        name: form.name,
+        displayName: form.displayName,
+        fieldCount: fields.length,
+        responseCount: responseCountByFormName.get(form.name) ?? 0,
+        createdAt: form.createdAt,
+        updatedAt: form.updatedAt,
+        status: form.status,
+        assignedUsers: (form.assignments || [])
+          .map(({ userEmail, role }) => userEmail ? `${userEmail} (${role})` : role)
+          .join(', ') || '—',
+        assignments: (form.assignments || []).map(({ userId: assignedUserId, userEmail, role }) => ({
+          userId: assignedUserId,
+          userEmail,
+          role
+        })),
+        currentPublishedVersion: form.currentPublishedVersion,
+        latestVersion: form.latestVersion,
+        createdByName: userById.get(String(form.createdBy)) || 'Unknown',
+        modifiedByName: form.modifiedBy
+          ? userById.get(String(form.modifiedBy)) || 'Unknown'
+          : '—'
+      };
+    });
+
+    return res.status(200).json({
+      forms: rows,
+      pagination: {
+        page,
+        pageSize,
+        total: filteredTotal,
+        totalPages: Math.ceil(filteredTotal / pageSize)
+      },
+      summary: { totalForms, draftForms, publishedForms }
+    });
+  } catch (error) {
+    console.error('Error fetching admin forms:', error);
+    return res.status(500).json({ error: 'Failed to fetch forms' });
   }
 };
 
@@ -114,7 +418,7 @@ exports.deleteForm = async (req, res) => {
 // 1. Save Working Draft (Canvas edits without publishing)
 exports.saveDraft = async (req, res) => {
   try {
-    const { name, displayName, config, _id, createdBy } = req.body;
+    const { name, displayName, config, _id } = req.body;
     const filter = _id ? { _id } : { name };
     let form = await Form.findOne(filter);
     const sanitizedConfig = (config || []).map((f, i) => ({
@@ -122,7 +426,7 @@ exports.saveDraft = async (req, res) => {
       fieldId: f.fieldId || (f.name ? `fld_${f.name}` : `fld_${i}`)
     }));
     if (!form) {
-      const creatorId = createdBy || req.user?.user;
+      const creatorId = req.user?.user;
       const creatorUser = creatorId ? await User.findById(creatorId).select('email') : null;
 
       form = new Form({
@@ -131,6 +435,7 @@ exports.saveDraft = async (req, res) => {
         draftConfig: sanitizedConfig,
         config: sanitizedConfig,
         createdBy: creatorId || 'anonymous',
+        modifiedBy: creatorId || null,
         hasDraftChanges: true,
         status: 'draft',
         assignments: creatorUser ? [{
@@ -147,6 +452,7 @@ exports.saveDraft = async (req, res) => {
     form.config = sanitizedConfig;
     form.hasDraftChanges = true;
     form.updatedAt = Date.now();
+    form.modifiedBy = req.user?.user;
     await form.save();
 
     res.status(200).json(form);
@@ -158,7 +464,8 @@ exports.saveDraft = async (req, res) => {
 exports.publishVersion = async (req, res) => {
   try {
     const { id } = req.params;
-    const { changelog, publishedBy } = req.body;
+    const { changelog } = req.body;
+    const modifierId = req.user?.user;
 
     const form = await Form.findById(id);
     if (!form) {
@@ -184,7 +491,7 @@ exports.publishVersion = async (req, res) => {
         fieldIds: finalizedConfig.map(f => f.fieldId),
         fieldNames: finalizedConfig.map(f => f.name),
       },
-      publishedBy: publishedBy || form.createdBy || 'system'
+      publishedBy: modifierId || form.createdBy || 'system'
     });
     await versionSnapshot.save();
 
@@ -198,6 +505,7 @@ exports.publishVersion = async (req, res) => {
     form.status = 'published';
     form.publishedAt = Date.now();
     form.updatedAt = Date.now();
+    form.modifiedBy = modifierId;
     await form.save();
 
     res.status(200).json({
@@ -293,6 +601,7 @@ exports.restoreVersion = async (req, res) => {
     form.config = snap.config;
     form.hasDraftChanges = true;
     form.updatedAt = Date.now();
+    form.modifiedBy = req.user?.user;
     await form.save();
 
     res.json({
@@ -310,6 +619,9 @@ exports.userAssignment = async (req, res) => {
     if (formId==="" || !formId){
         return res.status(404).json({ error: "Kindly save the form before assigning an user." })
     }
+    if (!['editor', 'viewer', 'respondent'].includes(role)) {
+      return res.status(400).json({ error: 'Invalid collaborator role' });
+    }
     const user = await User.findOne({ email: email });
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -319,13 +631,18 @@ exports.userAssignment = async (req, res) => {
       if (!form) {
         return res.status(404).json({ error: "Form not found" })
       }
+    form.assignments = form.assignments || [];
     const userId = String(req.user.user);
+      const actor = await User.findById(userId).select('role');
+      if (!actor) {
+        return res.status(401).json({ error: 'User not found' });
+      }
 
     const hasAccess = form.assignments.some(
       assignment => String(assignment.userId) === userId
     );
 
-    if (!hasAccess) {
+      if (actor.role !== 'admin' && !hasAccess) {
       return res.status(403).json({
         error: "You don't have access to this form."
       });
@@ -357,6 +674,8 @@ exports.userAssignment = async (req, res) => {
         }
       }
       
+      form.updatedAt = Date.now();
+      form.modifiedBy = req.user?.user;
       await form.save();
       return res.status(200).json({ message: "Assignment added successfully",assignedUserList:form.assignments })
     
@@ -383,6 +702,19 @@ exports.unassignUser = async (req, res) => {
       return res.status(404).json({ error: 'No assignments found for this form' });
     }
 
+    const actorId = String(req.user?.user || '');
+    const actor = actorId ? await User.findById(actorId).select('role') : null;
+    if (!actor) {
+      return res.status(401).json({ error: 'User not found' });
+    }
+
+    const hasAccess = form.assignments.some(
+      assignment => String(assignment.userId) === actorId
+    );
+    if (actor.role !== 'admin' && !hasAccess) {
+      return res.status(403).json({ error: "You don't have access to this form." });
+    }
+
     const targetIndex = form.assignments.findIndex(item =>
       (userId && item.userId === userId) || (email && item.userEmail === email)
     );
@@ -396,6 +728,8 @@ exports.unassignUser = async (req, res) => {
     }
 
     form.assignments.splice(targetIndex, 1);
+    form.updatedAt = Date.now();
+    form.modifiedBy = req.user?.user;
     await form.save();
 
     return res.status(200).json({
@@ -422,6 +756,8 @@ exports.formVisibility = async (req, res) => {
     }
     
     form.visibility = visibility
+    form.updatedAt = Date.now();
+    form.modifiedBy = req.user?.user;
 
     await form.save();
     return res.status(200).json({ message: "Form visibility updated" })

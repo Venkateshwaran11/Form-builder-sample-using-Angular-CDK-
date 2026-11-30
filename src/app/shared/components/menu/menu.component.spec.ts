@@ -49,4 +49,18 @@ describe('MenuComponent', () => {
     await router.navigateByUrl('/dashboard');
     expect(component.activeItem()).toBe('all-forms');
   });
+
+  it('shows the User List menu item only to administrators', () => {
+    const hasUserListLink = () =>
+      Array.from(fixture.nativeElement.querySelectorAll('.nav-item'))
+        .some((item: Element) => item.textContent?.includes('User List'));
+
+    component.authService.setUser({ _id: 'user-id', role: 'user' });
+    fixture.detectChanges();
+    expect(hasUserListLink()).toBeFalse();
+
+    component.authService.setUser({ _id: 'admin-id', role: 'admin' });
+    fixture.detectChanges();
+    expect(hasUserListLink()).toBeTrue();
+  });
 });

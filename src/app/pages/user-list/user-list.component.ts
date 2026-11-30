@@ -3,7 +3,7 @@ import { Component, DestroyRef, HostListener, computed, inject, signal } from '@
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { Column, Filters, GridOption } from 'angular-slickgrid';
+import { Column, Constants, Filters, GridOption } from 'angular-slickgrid';
 import { AuthService } from '../../core/analytics/services/auth.service';
 import { MenuComponent } from '../../shared/components/menu/menu.component';
 import { SlickgridComponent } from '../../shared/components/slickgrid/slickgrid.component';
@@ -169,10 +169,15 @@ export class UserListComponent {
     enableFiltering: true,
     showHeaderRow: false,
     gridMenu: { hideToggleFilterCommand: false },
-    gridHeight: 420,
+    gridHeight: 380,
     pagination: { pageSize: 10, pageSizes: [10, 25, 50] },
+    locales: {
+      ...Constants.locales,
+      TEXT_ITEMS_PER_PAGE: 'Rows per page',
+      TEXT_ITEMS: 'forms'
+    },
     autoResize: {
-      container: '#user-grid-container',
+      container: '#users-grid-body',
       calculateAvailableSizeBy: 'container',
       resizeDetection: 'container'
     }

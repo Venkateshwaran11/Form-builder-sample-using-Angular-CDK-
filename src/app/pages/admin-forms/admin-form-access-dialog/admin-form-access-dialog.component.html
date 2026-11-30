@@ -1,0 +1,75 @@
+<header class="dialog-header">
+  <div>
+    <h2 mat-dialog-title>Manage form access</h2>
+    <p>{{ formName }}</p>
+  </div>
+  <button type="button" class="dialog-close" aria-label="Close dialog" (click)="close()">
+    <mat-icon>close</mat-icon>
+  </button>
+</header>
+
+<mat-dialog-content>
+  <form class="invite-form" #inviteForm="ngForm" (ngSubmit)="assignUser(inviteForm)">
+    <label class="email-field">
+      <span>Invite by email</span>
+      <input
+        type="email"
+        name="email"
+        placeholder="user@company.com"
+        required
+        email
+        [ngModel]="email()"
+        (ngModelChange)="email.set($event)"
+        #emailControl="ngModel">
+      @if (emailControl.invalid && (emailControl.touched || inviteForm.submitted)) {
+        <small role="alert">Enter a valid email address.</small>
+      }
+    </label>
+
+    <label class="role-field">
+      <span>Access level</span>
+      <select name="role" [(ngModel)]="selectedRole">
+        <option value="editor">Editor</option>
+        <option value="viewer">Viewer</option>
+        <option value="respondent">Respondent</option>
+      </select>
+    </label>
+
+    <button class="invite-button" type="submit" [disabled]="isLoading()">
+      <mat-icon>{{ isLoading() ? 'hourglass_top' : 'person_add' }}</mat-icon>
+      <span>{{ isLoading() ? 'Saving...' : 'Add access' }}</span>
+    </button>
+  </form>
+
+  <section class="assigned-section" aria-label="Users with form access">
+    <h3>People with access <span>{{ assignments().length }}</span></h3>
+    @if (assignments().length > 0) {
+      <ul class="assigned-list">
+        @for (user of assignments(); track user.userId) {
+          <li class="assigned-row">
+            <span class="user-avatar" aria-hidden="true">{{ user.userEmail.charAt(0).toUpperCase() }}</span>
+            <span class="user-info">
+              <strong>{{ user.userEmail }}</strong>
+              <span>{{ user.role | titlecase }}</span>
+            </span>
+            @if (user.role !== 'owner') {
+              <button
+                type="button"
+                class="remove-button"
+                [disabled]="isLoading()"
+                [attr.aria-label]="'Remove access for ' + user.userEmail"
+                title="Remove access"
+                (click)="removeUser(user)">
+                <mat-icon>person_remove</mat-icon>
+              </button>
+            } @else {
+              <span class="owner-badge">Owner</span>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty-assignment">No users have been assigned yet.</p>
+    }
+  </section>
+</mat-dialog-content>

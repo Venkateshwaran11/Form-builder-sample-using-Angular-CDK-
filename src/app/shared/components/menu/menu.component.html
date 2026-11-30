@@ -84,21 +84,23 @@
       }
       <nav class="nav-list">
         @for (item of mainNavItems; track item.id) {
-          <button
-            type="button"
-            class="nav-item"
-            [class.active]="activeItem() === item.id"
-            (click)="selectItem(item)"
-            [title]="item.label"
-          >
-            <mat-icon class="nav-icon">{{ item.icon }}</mat-icon>
-            @if (!isCollapsed()) {
-              <span class="nav-label">{{ item.label }}</span>
-              @if (item.id === 'all-forms' && formCount > 0) {
-                <span class="nav-badge count-badge">{{ formCount }}</span>
+          @if (!item.adminOnly || authService.currentUser()?.role === 'admin') {
+            <button
+              type="button"
+              class="nav-item"
+              [class.active]="activeItem() === item.id"
+              (click)="selectItem(item)"
+              [title]="item.label"
+            >
+              <mat-icon class="nav-icon">{{ item.icon }}</mat-icon>
+              @if (!isCollapsed()) {
+                <span class="nav-label">{{ item.label }}</span>
+                @if (item.id === 'all-forms' && formCount > 0) {
+                  <span class="nav-badge count-badge">{{ formCount }}</span>
+                }
               }
-            }
-          </button>
+            </button>
+          }
         }
       </nav>
     </div>

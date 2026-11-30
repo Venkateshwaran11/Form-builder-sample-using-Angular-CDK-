@@ -2,6 +2,19 @@ const userService = require('../services/userService')
 
 exports.getAllUsers = async (req, res) => {
     try {
+        const actorId = req.user?.user || req.user?.id || req.user?._id
+        if (!actorId) {
+            return res.status(401).json({ message: 'Unauthorized: Invalid user identification' })
+        }
+
+        const actor = await userService.getUserRole(actorId)
+        if (!actor) {
+            return res.status(401).json({ message: 'Unauthorized: User not found' })
+        }
+        if (actor.role !== 'admin') {
+            return res.status(403).json({ message: 'Only administrators can view users' })
+        }
+
         const users = await userService.getAllUsers()
         let activeUsersCount = 0
         let inactiveUsersCount = 0

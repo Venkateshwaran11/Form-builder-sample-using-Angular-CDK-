@@ -1,0 +1,289 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.admin-forms-layout {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.admin-forms-content {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 20px;
+  box-sizing: border-box;
+  background: #f8fafc;
+}
+
+.page-header {
+  margin-bottom: 14px;
+}
+
+.page-header h1 {
+  margin: 0;
+  color: #172033;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.page-header p {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.forms-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.summary-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.summary-icon {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 10px;
+}
+
+.summary-icon mat-icon {
+  width: 22px;
+  height: 22px;
+  font-size: 22px;
+}
+
+.total-icon {
+  color: #4f46e5;
+  background: #eef2ff;
+}
+
+.draft-icon {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.published-icon {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.summary-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-copy > span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.summary-copy strong {
+  color: #172033;
+  font-size: 21px;
+}
+
+.forms-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.search-control,
+.ownership-control {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #dbe2ea;
+  border-radius: 8px;
+}
+
+.search-control {
+  flex: 1;
+  max-width: 420px;
+  gap: 9px;
+  padding: 0 12px;
+  color: #64748b;
+}
+
+.search-control mat-icon {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+
+.search-control input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  color: #1e293b;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font: inherit;
+}
+
+.ownership-control {
+  gap: 10px;
+  padding: 0 10px 0 12px;
+  color: #475569;
+  font-size: 13px;
+}
+
+.ownership-control select,
+.pagination-controls select {
+  padding: 7px 8px;
+  color: #1e293b;
+  background: #fff;
+  border: 1px solid #dbe2ea;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.forms-grid-card {
+  min-width: 0;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+}
+
+.admin-forms-grid-container {
+  width: 100%;
+  height: 400px;
+  overflow: hidden;
+}
+
+.grid-message {
+  margin: 0;
+  padding: 36px 16px;
+  color: #64748b;
+  text-align: center;
+}
+
+.grid-error {
+  padding: 28px 16px;
+  color: #b91c1c;
+  text-align: center;
+}
+
+.grid-error p {
+  margin: 0 0 12px;
+}
+
+.grid-error button {
+  padding: 8px 14px;
+  color: #fff;
+  background: #4f46e5;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.grid-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+  padding: 0 4px 8px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pagination-controls label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pagination-controls button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #dbe2ea;
+  border-radius: 6px;
+  cursor: pointer;
+  place-items: center;
+}
+
+.pagination-controls button:disabled {
+  color: #94a3b8;
+  background: #f8fafc;
+  cursor: not-allowed;
+}
+
+.pagination-controls button:focus-visible,
+.ownership-control select:focus-visible,
+.pagination-controls select:focus-visible,
+.search-control:focus-within {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .admin-forms-content {
+    padding: 20px;
+  }
+
+  .forms-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .search-control {
+    max-width: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .forms-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .grid-pagination,
+  .pagination-controls {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pagination-controls {
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

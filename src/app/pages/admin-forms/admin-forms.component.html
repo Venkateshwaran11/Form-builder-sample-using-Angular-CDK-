@@ -1,0 +1,118 @@
+<div class="admin-forms-layout">
+  <app-menu></app-menu>
+
+  <main class="admin-forms-content">
+    <header class="page-header">
+      <div>
+        <h1>All forms</h1>
+        <p>Workspace form inventory and activity.</p>
+      </div>
+    </header>
+
+    <section class="forms-summary" aria-label="Form totals">
+      <article class="summary-card">
+        <span class="summary-icon total-icon" aria-hidden="true">
+          <mat-icon>description</mat-icon>
+        </span>
+        <span class="summary-copy">
+          <span>Total forms</span>
+          <strong>{{ summary().totalForms }}</strong>
+        </span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon draft-icon" aria-hidden="true">
+          <mat-icon>edit_note</mat-icon>
+        </span>
+        <span class="summary-copy">
+          <span>Draft</span>
+          <strong>{{ summary().draftForms }}</strong>
+        </span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon published-icon" aria-hidden="true">
+          <mat-icon>check_circle</mat-icon>
+        </span>
+        <span class="summary-copy">
+          <span>Published</span>
+          <strong>{{ summary().publishedForms }}</strong>
+        </span>
+      </article>
+    </section>
+
+    <section class="forms-toolbar" aria-label="Form list filters">
+      <label class="search-control">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input
+          type="search"
+          placeholder="Search by form name"
+          aria-label="Search forms by name"
+          [value]="searchQuery()"
+          (input)="onSearchChange($event)">
+      </label>
+
+      <label class="ownership-control">
+        <span>Ownership</span>
+        <select [value]="ownership()" (change)="onOwnershipChange($event)">
+          <option value="all">All forms</option>
+          <option value="owned">Owned by me</option>
+          <option value="shared">Shared with me</option>
+          <option value="not-owned">Not owned or shared with me</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="forms-grid-card" aria-label="All forms">
+      <footer class="grid-pagination" aria-label="Form list pagination">
+        <span>
+          Showing {{ firstVisibleRow }}–{{ lastVisibleRow }} of {{ pagination().total }} forms
+        </span>
+        <div class="pagination-controls">
+          <label>
+            Rows per page
+            <select [value]="pageSize()" (change)="onPageSizeChange($event)">
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+          <span>Page {{ pagination().page }} of {{ pagination().totalPages }}</span>
+          <button
+            type="button"
+            aria-label="Previous page"
+            [disabled]="!hasPreviousPage() || isLoading()"
+            (click)="goToPreviousPage()">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+          <button
+            type="button"
+            aria-label="Next page"
+            [disabled]="!hasNextPage() || isLoading()"
+            (click)="goToNextPage()">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </div>
+      </footer>
+
+      @if (isLoading()) {
+        <p class="grid-message" role="status">Loading forms...</p>
+      } @else if (errorMessage()) {
+        <div class="grid-error" role="alert">
+          <p>{{ errorMessage() }}</p>
+          <button type="button" (click)="retryLoad()">Try again</button>
+        </div>
+      } @else if (forms().length === 0) {
+        <p class="grid-message">No forms match these filters.</p>
+      } @else {
+        <div id="admin-forms-grid-container" class="admin-forms-grid-container">
+          <app-slickgrid
+            gridId="admin-forms-grid"
+            [columnDefinitions]="columnDefinitions"
+            [gridOptions]="gridOptions"
+            [dataset]="forms()">
+          </app-slickgrid>
+        </div>
+      }
+    </section>
+  </main>
+</div>
