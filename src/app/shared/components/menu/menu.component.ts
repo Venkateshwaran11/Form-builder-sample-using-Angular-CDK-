@@ -1,8 +1,10 @@
-import { Component, Input, Output, EventEmitter, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, Output, EventEmitter, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { NavigationEnd, RouterModule, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 import { AuthService } from '../../../core/analytics/services/auth.service';
 
 export interface MenuItem {
@@ -22,8 +24,9 @@ export interface MenuItem {
   styleUrl: './menu.component.css'
 })
 export class MenuComponent {
-  private router = inject(Router);
-  authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly authService = inject(AuthService);
 
   @Input() formCount: number = 0;
   @Output() createNewForm = new EventEmitter<void>();
@@ -31,7 +34,7 @@ export class MenuComponent {
   @Output() filterChanged = new EventEmitter<string>();
 
   isCollapsed = signal<boolean>(false);
-  activeItem = signal<string>('all-forms');
+  activeItem = signal<string>('');
   showAddMenuDropdown = signal<boolean>(false);
 
   mainNavItems: MenuItem[] = [
@@ -56,6 +59,16 @@ export class MenuComponent {
     { id: 'surveys', label: 'Surveys & Research', color: '#f59e0b', count: 6 },
   ];
 
+  constructor() {
+    this.updateActiveItem(this.router.url);
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((event) => this.updateActiveItem(event.urlAfterRedirects));
+  }
+
   toggleCollapse(): void {
     this.isCollapsed.update(val => !val);
   }
@@ -70,11 +83,15 @@ export class MenuComponent {
   }
 
   selectItem(item: MenuItem): void {
-    this.activeItem.set(item.id);
     if (item.action === 'templates') {
+      if (this.openTemplateGallery.observed) {
+        this.activeItem.set(item.id);
+      }
       this.triggerTemplates();
     } else if (item.route) {
       this.router.navigate([item.route]);
+    } else {
+      this.activeItem.set(item.id);
     }
     this.filterChanged.emit(item.id);
   }
@@ -110,5 +127,13 @@ export class MenuComponent {
   getUserInitial(user: any): string {
     const name = user?.username || user?.email || 'U';
     return name.charAt(0).toUpperCase();
+  }
+
+  private updateActiveItem(url: string): void {
+    const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
+    const builderRoute = path === '/builder' || path.startsWith('/builder/');
+    const routeItem = this.mainNavItems.find((item) => item.route === path);
+
+    this.activeItem.set(builderRoute ? 'builder' : routeItem?.id ?? '');
   }
 }
