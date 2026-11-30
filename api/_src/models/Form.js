@@ -25,6 +25,7 @@ const FormSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
   createdBy: { type: String, required: true },
+  modifiedBy: { type: String, default: null },
   assignments: [
     {
       userId: { type: String, required: true },

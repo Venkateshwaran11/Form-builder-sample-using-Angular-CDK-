@@ -27,7 +27,14 @@ export class HomeComponent implements OnInit, OnDestroy {
   apiUrl = environment.apiUrl;
   private snackbar = inject(SnackbarService)
   forms = signal<any[]>([]);
+  summary = signal({ totalForms: 0, draftForms: 0, publishedForms: 0, archivedForms: 0, totalResponses: 0 });
   searchQuery = signal<string>('');
+  errorMessage = signal<string | null>(null);
+  statusFilter = signal('all');
+  ownershipFilter = signal('all');
+  dateField = signal<'created' | 'modified'>('created');
+  dateFrom = signal('');
+  dateTo = signal('');
   isLoading: boolean = true;
   searchSubject = new BehaviorSubject<string>('');
   private searchSubscription?: Subscription;
@@ -49,6 +56,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   destroy$ = inject(DestroyRef);
   private dialog = inject(MatDialog);
   private authService = inject(AuthService);
+  isAdmin = computed(() => this.authService.currentUser()?.role === 'admin');
   private templateService = inject(FormTemplateService);
   templates = this.templateService.getTemplates();
   ngOnInit() {
@@ -56,8 +64,19 @@ export class HomeComponent implements OnInit, OnDestroy {
       debounce((query) => (query === '' ? timer(0) : timer(300))),
       switchMap((query) => {
         this.isLoading = true;
-        let params = new HttpParams().set('name', query).set('createdBy', this.authService.getUserid());
-        return this.http.get<any[]>(`${this.apiUrl}/forms`, { params }).pipe(
+        this.errorMessage.set(null);
+        let params = new HttpParams()
+          .set('name', query)
+          .set('status', this.statusFilter())
+          .set('ownership', this.ownershipFilter())
+          .set('dateField', this.dateField());
+        if (this.dateFrom()) {
+          params = params.set('from', this.dateFrom());
+        }
+        if (this.dateTo()) {
+          params = params.set('to', this.dateTo());
+        }
+        return this.http.get<any>(`${this.apiUrl}/forms/dashboard`, { params }).pipe(
           retry({
             count: 3,
             delay: (error) => {
@@ -72,12 +91,20 @@ export class HomeComponent implements OnInit, OnDestroy {
       })
     ).subscribe({
       next: (data) => {
-        this.forms.set(data || []);
-        this.formCount.set(this.forms().length);
+        this.forms.set(data.forms || []);
+        this.summary.set(data.summary || {
+          totalForms: 0,
+          draftForms: 0,
+          publishedForms: 0,
+          archivedForms: 0,
+          totalResponses: 0
+        });
+        this.formCount.set(this.summary().totalForms);
         this.isLoading = false;
       },
       error: (err) => {
         console.error('Error loading forms', err);
+        this.errorMessage.set(err.error?.error || 'Could not load forms. Please try again.');
         this.isLoading = false;
       }
     });
@@ -85,6 +112,20 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   loadForms() {
     this.searchSubject.next(this.searchQuery());
+  }
+
+  onFilterChange(): void {
+    this.searchSubject.next(this.searchQuery());
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.statusFilter.set('all');
+    this.ownershipFilter.set('all');
+    this.dateField.set('created');
+    this.dateFrom.set('');
+    this.dateTo.set('');
+    this.searchSubject.next('');
   }
 
   onSearchChange(value: string) {

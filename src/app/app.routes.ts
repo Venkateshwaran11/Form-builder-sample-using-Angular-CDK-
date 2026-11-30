@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { LoginComponent } from './auth/login/login.component';
 import { authGuardGuard } from './guards/auth-guard.guard';
+import { adminGuard } from './guards/admin.guard';
 import { unsavedChangesGuard } from './guards/unsaved-changes.guard';
 import { guestGuard } from './guards/guestGaurd';
 export const routes: Routes = [
@@ -18,7 +19,12 @@ export const routes: Routes = [
   {
     path:'users',
     loadComponent: () => import('./pages/user-list/user-list.component').then(m => m.UserListComponent),
-    canActivate: [authGuardGuard]
+    canActivate: [authGuardGuard, adminGuard]
+  },
+  {
+    path: 'admin/forms',
+    loadComponent: () => import('./pages/admin-forms/admin-forms.component').then(m => m.AdminFormsComponent),
+    canActivate: [authGuardGuard, adminGuard]
   },
   { 
     path: 'builder', 

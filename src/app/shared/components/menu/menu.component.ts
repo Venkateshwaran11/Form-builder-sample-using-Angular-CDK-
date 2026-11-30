@@ -12,6 +12,7 @@ export interface MenuItem {
   label: string;
   icon: string;
   route?: string;
+  adminOnly?: boolean;
   badge?: string | number;
   action?: string;
 }
@@ -41,7 +42,8 @@ export class MenuComponent {
     { id: 'all-forms', label: 'My Forms', icon: 'dynamic_form', route: '/dashboard' },
     { id: 'templates', label: 'Templates', icon: 'dashboard_customize', action: 'templates' },
     { id: 'builder', label: 'Form Builder', icon: 'edit_note', route: '/builder/new' },
-    { id: 'userList', label: 'User List', icon: 'people', route: '/users' },
+    { id: 'adminForms', label: 'All Forms', icon: 'view_list', route: '/admin/forms', adminOnly: true },
+    { id: 'userList', label: 'User List', icon: 'people', route: '/users', adminOnly: true },
     { id: 'api-docs', label: 'API Docs', icon: 'api', route: '/api-docs' },
   ];
 
