@@ -34,7 +34,8 @@
             ],
             "styles": [
               "src/styles.css",
-              "swagger-ui-dist/swagger-ui.css"
+              "swagger-ui-dist/swagger-ui.css",
+              "node_modules/@slickgrid-universal/common/dist/styles/css/slickgrid-theme-default.css"
             ],
             "scripts": []
           },

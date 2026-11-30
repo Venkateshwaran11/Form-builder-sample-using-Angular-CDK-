@@ -2,17 +2,179 @@
     <app-menu></app-menu>
 
     <main class="user-list-content">
-        <div class="search-container">
-            <svg class="search-icon" viewBox="0 0 24 24">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input type="text" class="search-input" placeholder="Search">
-        </div>
-        <div>
-            <div>Total Users: 10</div>
-            <div>Active Users: 7</div>
-            <div>Inactive Users: 3</div>
-        </div>
+        <header class="page-header">
+            <div>
+                <h1>Users</h1>
+                <p>Manage and review users in your workspace.</p>
+            </div>
+        </header>
+
+        <section class="users-toolbar" aria-label="User list controls">
+            <label class="search-container">
+                <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                    type="search"
+                    class="search-input"
+                    placeholder="Search users"
+                    aria-label="Search users"
+                    [value]="searchQuery()"
+                    (input)="onSearchChange($event)">
+            </label>
+
+            <div class="user-counts">
+                <article class="count-card">
+                    <span class="count-card-icon total-users-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="9" cy="8" r="3"></circle>
+                            <path d="M3 20v-1a6 6 0 0 1 12 0v1"></path>
+                            <path d="M16 5.2a3 3 0 0 1 0 5.6M18 14a5 5 0 0 1 3 4.5V20"></path>
+                        </svg>
+                    </span>
+                    <span class="count-card-details">
+                        <span>Total users</span>
+                        <strong>{{ counts().totalUsers }}</strong>
+                    </span>
+                </article>
+                <div class="count-popover-anchor">
+                    <button
+                        type="button"
+                        class="count-card count-card-button"
+                        [disabled]="isLoading()"
+                        [attr.aria-expanded]="isActiveUsersPopoverOpen()"
+                        aria-haspopup="dialog"
+                        aria-controls="active-users-popover"
+                        (click)="toggleActiveUsersPopover()">
+                        <span class="count-card-icon active-users-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <circle cx="9" cy="8" r="3"></circle>
+                                <path d="M3 20v-1a6 6 0 0 1 11.5-2.5"></path>
+                                <path d="m15 19 2 2 4-4"></path>
+                            </svg>
+                        </span>
+                        <span class="count-card-details">
+                            <span>Active users</span>
+                            <strong>{{ counts().activeUsers }}</strong>
+                        </span>
+                    </button>
+                    @if (isActiveUsersPopoverOpen()) {
+                        <section
+                            id="active-users-popover"
+                            class="count-user-popover"
+                            role="dialog"
+                            aria-modal="false"
+                            aria-labelledby="active-users-title">
+                            <header class="count-user-popover-header">
+                                <div>
+                                    <h2 id="active-users-title">Active users</h2>
+                                    <p>{{ counts().activeUsers }} active accounts</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="popover-close"
+                                    aria-label="Close active users list"
+                                    (click)="closeUserPopover()">
+                                    Close
+                                </button>
+                            </header>
+                            <ul class="count-user-list">
+                                @for (user of activeUsers(); track user._id) {
+                                    <li class="count-user-row">
+                                        <span class="count-user-avatar">{{ getUserInitial(user) }}</span>
+                                        <span class="count-user-details">
+                                            <strong>{{ user.username }}</strong>
+                                            <span>{{ user.email }}</span>
+                                        </span>
+                                        <span class="count-user-status" aria-label="Active"></span>
+                                    </li>
+                                } @empty {
+                                    <li class="count-user-empty">No active users found.</li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                </div>
+                <div class="count-popover-anchor">
+                    <button
+                        type="button"
+                        class="count-card count-card-button"
+                        [disabled]="isLoading()"
+                        [attr.aria-expanded]="isInactiveUsersPopoverOpen()"
+                        aria-haspopup="dialog"
+                        aria-controls="inactive-users-popover"
+                        (click)="toggleInactiveUsersPopover()">
+                        <span class="count-card-icon inactive-users-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <circle cx="9" cy="8" r="3"></circle>
+                                <path d="M3 20v-1a6 6 0 0 1 12 0v1"></path>
+                                <path d="M17 18h5"></path>
+                            </svg>
+                        </span>
+                        <span class="count-card-details">
+                            <span>Inactive users</span>
+                            <strong>{{ counts().inactiveUsers }}</strong>
+                        </span>
+                    </button>
+                    @if (isInactiveUsersPopoverOpen()) {
+                        <section
+                            id="inactive-users-popover"
+                            class="count-user-popover"
+                            role="dialog"
+                            aria-modal="false"
+                            aria-labelledby="inactive-users-title">
+                            <header class="count-user-popover-header">
+                                <div>
+                                    <h2 id="inactive-users-title">Inactive users</h2>
+                                    <p>{{ counts().inactiveUsers }} inactive accounts</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="popover-close"
+                                    aria-label="Close inactive users list"
+                                    (click)="closeUserPopover()">
+                                    Close
+                                </button>
+                            </header>
+                            <ul class="count-user-list">
+                                @for (user of inactiveUsers(); track user._id) {
+                                    <li class="count-user-row">
+                                        <span class="count-user-avatar">{{ getUserInitial(user) }}</span>
+                                        <span class="count-user-details">
+                                            <strong>{{ user.username }}</strong>
+                                            <span>{{ user.email }}</span>
+                                        </span>
+                                        <span class="count-user-status inactive" aria-label="Inactive"></span>
+                                    </li>
+                                } @empty {
+                                    <li class="count-user-empty">No inactive users found.</li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="user-grid-card" aria-label="Users">
+            @if (isLoading()) {
+                <p class="grid-message" role="status">Loading users...</p>
+            } @else if (errorMessage()) {
+                <div class="grid-error" role="alert">
+                    <p>{{ errorMessage() }}</p>
+                    <button type="button" (click)="loadUsers()">Try again</button>
+                </div>
+            } @else {
+                <div id="user-grid-container" class="user-grid-container">
+                    <app-slickgrid
+                        gridId="users-grid"
+                        [columnDefinitions]="columnDefinitions"
+                        [gridOptions]="gridOptions"
+                        [dataset]="filteredUsers()">
+                    </app-slickgrid>
+                </div>
+            }
+        </section>
     </main>
 </div>

@@ -127,6 +127,50 @@
               "description": "Unauthorized"
             }
           }
+        },
+        "/users/{id}": {
+          "put": {
+            "summary": "Update a user",
+            "description": "Update an existing user's account. Requires an authenticated administrator.",
+            "tags": ["Users"],
+            "security": [{ "bearerAuth": [] }],
+            "parameters": [
+              {
+                "name": "id",
+                "in": "path",
+                "required": true,
+                "schema": { "type": "string" }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": ["username", "email", "role", "isActive"],
+                    "properties": {
+                      "username": { "type": "string" },
+                      "email": { "type": "string", "format": "email" },
+                      "role": { "type": "string", "enum": ["user", "admin"] },
+                      "department": { "type": "string" },
+                      "designation": { "type": "string" },
+                      "phone": { "type": "string" },
+                      "isActive": { "type": "boolean" }
+                    }
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": { "description": "User updated successfully" },
+              "400": { "description": "Invalid user data" },
+              "401": { "description": "Authentication required" },
+              "403": { "description": "Administrator role required" },
+              "404": { "description": "User not found" },
+              "409": { "description": "Email is already used by another user" }
+            }
+          }
         }
       }
     },

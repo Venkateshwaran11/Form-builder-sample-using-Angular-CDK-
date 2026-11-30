@@ -1,0 +1,71 @@
+<div class="edit-user-dialog">
+  <header class="dialog-header">
+    <div>
+      <h2 mat-dialog-title>Edit user</h2>
+      <p>Update this user's account details.</p>
+    </div>
+    <button type="button" class="dialog-close" aria-label="Close dialog" mat-dialog-close>
+      &times;
+    </button>
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <mat-dialog-content>
+      <div class="form-grid">
+        <label class="form-field">
+          <span>Name</span>
+          <input type="text" formControlName="username" autocomplete="name">
+          @if (form.controls.username.touched && form.controls.username.hasError('required')) {
+            <small class="field-error">Name is required.</small>
+          }
+        </label>
+
+        <label class="form-field">
+          <span>Email</span>
+          <input type="email" formControlName="email" autocomplete="email">
+          @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+            <small class="field-error">Email is required.</small>
+          } @else if (form.controls.email.touched && form.controls.email.hasError('email')) {
+            <small class="field-error">Enter a valid email address.</small>
+          }
+        </label>
+
+        <label class="form-field">
+          <span>Role</span>
+          <select formControlName="role">
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+          </select>
+        </label>
+
+        <label class="form-field">
+          <span>Mobile</span>
+          <input type="tel" formControlName="phone" autocomplete="tel">
+        </label>
+
+        <label class="form-field">
+          <span>Department</span>
+          <input type="text" formControlName="department">
+        </label>
+
+        <label class="form-field">
+          <span>Designation</span>
+          <input type="text" formControlName="designation">
+        </label>
+      </div>
+
+      <label class="active-toggle">
+        <input type="checkbox" formControlName="isActive">
+        <span>
+          <strong>Account is active</strong>
+          <small>Inactive users cannot sign in until reactivated.</small>
+        </span>
+      </label>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+      <button type="button" class="button-secondary" mat-dialog-close>Cancel</button>
+      <button type="submit" class="button-primary" [disabled]="form.invalid">Save changes</button>
+    </mat-dialog-actions>
+  </form>
+</div>
