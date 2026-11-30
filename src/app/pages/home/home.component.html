@@ -1,4 +1,11 @@
-<div class="dashboard-page">
+<div class="home-layout-container">
+  <app-menu
+    [formCount]="formCount()"
+    (createNewForm)="createNewForm()"
+    (openTemplateGallery)="openTemplateGallery()"
+  ></app-menu>
+
+  <div class="dashboard-page">
 
   <!-- GOOGLE FORMS "START A NEW FORM" TEMPLATES SECTION -->
   <section class="templates-section">
@@ -63,7 +70,6 @@
       </div>
     </div>
   </section>
-
   <div class="dashboard-container">
     <div class="dashboard-header">
       <div class="header-left">
@@ -175,4 +181,5 @@
       </ng-container>
     </div>
   </div>
+</div>
 </div>

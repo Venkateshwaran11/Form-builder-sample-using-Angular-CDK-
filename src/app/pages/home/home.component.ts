@@ -13,11 +13,11 @@ import { AuthService } from '../../core/analytics/services/auth.service';
 import { SnackbarService } from '../../shared/services/snackbar.service';
 import { FormTemplateService, FormTemplate } from '../../shared/services/form-template.service';
 import { TemplateGalleryDialogComponent } from '../../shared/dialogs/template-gallery-dialog/template-gallery-dialog.component';
-
+import { MenuComponent } from '../../shared/components/menu/menu.component';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, MatIconModule, FormsModule],
+  imports: [CommonModule, MatIconModule, FormsModule,MenuComponent ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css'
 })
