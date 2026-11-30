@@ -1,0 +1,126 @@
+<div class="session-expired-dialog">
+  <!-- Step 1: Session Expired Prompt -->
+  @if (step === 'prompt') {
+    <mat-dialog-content class="dialog-body">
+      <div class="dialog-icon-wrap warning">
+        <mat-icon>lock_clock</mat-icon>
+      </div>
+      <h2 class="dialog-title">Session Expired</h2>
+      <p class="dialog-message">
+        Your user session has expired due to inactivity. Re-login to continue working without losing your progress, or exit the application.
+      </p>
+
+      @if (email) {
+        <div class="user-chip">
+          <mat-icon class="chip-icon">account_circle</mat-icon>
+          <span class="chip-text">{{ username ? username + ' (' + email + ')' : email }}</span>
+        </div>
+      }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="dialog-actions">
+      <button mat-stroked-button class="exit-btn" (click)="exitApp()">
+        <mat-icon>logout</mat-icon>
+        <span>Exit App</span>
+      </button>
+      <button mat-flat-button class="relogin-btn" (click)="startRelogin()">
+        <mat-icon>login</mat-icon>
+        <span>Re-login</span>
+      </button>
+    </mat-dialog-actions>
+  }
+
+  <!-- Step 2: Password Authentication Form -->
+  @if (step === 'password') {
+    <mat-dialog-content class="dialog-body">
+      <div class="dialog-icon-wrap primary">
+        <mat-icon>lock_open</mat-icon>
+      </div>
+      <h2 class="dialog-title">Re-login</h2>
+      <p class="dialog-message">
+        Enter your password to verify your identity and resume your session.
+      </p>
+
+      <!-- Account Badge if preset -->
+      @if (hasPresetEmail) {
+        <div class="account-card">
+          <div class="user-avatar-initials">
+            {{ (username || email || 'U') | slice:0:1 | uppercase }}
+          </div>
+          <div class="account-meta">
+            @if (username) {
+              <span class="account-name">{{ username }}</span>
+            }
+            <span class="account-email">{{ email }}</span>
+          </div>
+        </div>
+      } @else {
+        <!-- Email Input if not preset -->
+        <div class="form-group">
+          <label for="relogin-email">Email Address</label>
+          <div class="input-wrapper">
+            <mat-icon class="input-icon">mail_outline</mat-icon>
+            <input
+              type="email"
+              id="relogin-email"
+              [(ngModel)]="email"
+              placeholder="name@example.com"
+              [disabled]="isLoading"
+            />
+          </div>
+        </div>
+      }
+
+      <!-- Password Input -->
+      <div class="form-group">
+        <label for="relogin-password">Password</label>
+        <div class="input-wrapper">
+          <mat-icon class="input-icon">lock_outline</mat-icon>
+          <input
+            #passwordInput
+            [type]="showPassword ? 'text' : 'password'"
+            id="relogin-password"
+            [(ngModel)]="password"
+            placeholder="••••••••"
+            (keyup.enter)="relogin()"
+            [disabled]="isLoading"
+            autocomplete="current-password"
+          />
+          <button
+            type="button"
+            class="toggle-password"
+            (click)="showPassword = !showPassword"
+            aria-label="Toggle password visibility"
+            tabindex="-1"
+          >
+            <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Error Alert -->
+      @if (errorMessage) {
+        <div class="error-banner">
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ errorMessage }}</span>
+        </div>
+      }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="dialog-actions">
+      <button mat-stroked-button class="exit-btn" (click)="exitApp()" [disabled]="isLoading">
+        <mat-icon>logout</mat-icon>
+        <span>Exit App</span>
+      </button>
+      <button mat-flat-button class="relogin-btn" (click)="relogin()" [disabled]="isLoading">
+        @if (isLoading) {
+          <mat-icon class="spin-icon">sync</mat-icon>
+        }
+        <span>{{ isLoading ? 'Logging in...' : 'Log In' }}</span>
+        @if (!isLoading) {
+          <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+        }
+      </button>
+    </mat-dialog-actions>
+  }
+</div>

@@ -3,7 +3,6 @@ import { LoginComponent } from './auth/login/login.component';
 import { authGuardGuard } from './guards/auth-guard.guard';
 import { unsavedChangesGuard } from './guards/unsaved-changes.guard';
 import { guestGuard } from './guards/guestGaurd';
-
 export const routes: Routes = [
   { path: '', component: LoginComponent, canActivate: [guestGuard] },
   { 
@@ -16,10 +15,15 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/profile/profile.component').then(m => m.ProfileComponent),
     canActivate: [authGuardGuard]
   },
+  {
+    path:'users',
+    loadComponent: () => import('./pages/user-list/user-list.component').then(m => m.UserListComponent),
+    canActivate: [authGuardGuard]
+  },
   { 
     path: 'builder', 
     loadComponent: () => import('./pages/builder/builder.component').then(m => m.BuilderComponent),
-    canActivate: [authGuardGuard],
+    canActivate: [authGuardGuard,],
     canDeactivate: [unsavedChangesGuard] 
   },
   { 

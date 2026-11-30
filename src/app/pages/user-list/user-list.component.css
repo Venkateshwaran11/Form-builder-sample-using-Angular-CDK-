@@ -1,0 +1,56 @@
+:host {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.user-list-layout {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.user-list-content {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 24px;
+    box-sizing: border-box;
+    background-color: white;
+}
+
+.search-container {
+            display: flex;
+            align-items: center;
+            background-color: #f1f3f5;
+            border-radius: 8px;
+            padding: 10px 16px;
+            width: 100%;
+            max-width: 400px;
+            box-sizing: border-box;
+        }
+
+        .search-icon {
+            width: 18px;
+            height: 18px;
+            stroke: #6c757d;
+            stroke-width: 2;
+            fill: none;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .search-input {
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 16px;
+            color: #495057;
+            width: 100%;
+        }
+
+        .search-input::placeholder {
+            color: #6c757d;
+        }

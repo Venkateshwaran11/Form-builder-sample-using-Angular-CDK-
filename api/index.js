@@ -66,12 +66,14 @@ const responseRoutes = require('./_src/routes/responseRoutes');
 const uploadRoutes = require('./_src/routes/uploadRoutes');
 const authRoutes = require('./_src/routes/registerandLoginRoutes');
 const AIroutes = require('./_src/routes/aiRoutes');
+const userRoutes = require('./_src/routes/userRoutes')
 // --- API ROUTES ---
 app.use('/api/forms', formRoutes);
 app.use('/api/responses', responseRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/auth',authRoutes);
 app.use('/api/AI/',AIroutes);
+app.use('/api/users/',userRoutes)
 // --- VERCEL CRON ENDPOINT ---
 app.get('/api/cron/inactivity', async (req, res) => {
   try {

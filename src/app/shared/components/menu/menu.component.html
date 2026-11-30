@@ -1,0 +1,195 @@
+<aside class="sidebar-menu" [class.collapsed]="isCollapsed()" (click)="closeAddDropdown()">
+  <!-- Top Header / Toggle Area -->
+  <div class="menu-header">
+    @if (!isCollapsed()) {
+      <div class="brand-pill">
+        <mat-icon class="brand-icon">space_dashboard</mat-icon>
+        <span class="brand-text">Workspace</span>
+      </div>
+    }
+    <button
+      type="button"
+      class="collapse-toggle-btn"
+      (click)="toggleCollapse()"
+      [title]="isCollapsed() ? 'Expand menu' : 'Collapse menu'"
+      aria-label="Toggle sidebar collapse"
+    >
+      <mat-icon>{{ isCollapsed() ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+    </button>
+  </div>
+
+  <!-- Primary Action / "Add Menu" Button -->
+  <div class="create-action-container">
+    <div class="add-button-group">
+      <button
+        type="button"
+        class="create-btn"
+        (click)="triggerCreate()"
+        [title]="'Create new form'"
+      >
+        <mat-icon class="create-icon">add</mat-icon>
+        @if (!isCollapsed()) {
+          <span class="create-label">New Form</span>
+        }
+      </button>
+
+      @if (!isCollapsed()) {
+        <button
+          type="button"
+          class="dropdown-trigger-btn"
+          (click)="toggleAddDropdown($event)"
+          [title]="'More add options'"
+          aria-label="More create options"
+        >
+          <mat-icon>arrow_drop_down</mat-icon>
+        </button>
+      }
+    </div>
+
+    <!-- Quick "Add Menu" Dropdown Popup -->
+    @if (showAddMenuDropdown()) {
+      <div class="add-menu-dropdown" (click)="$event.stopPropagation()">
+        <div class="dropdown-header">Add to Workspace</div>
+        <button type="button" class="dropdown-item" (click)="triggerCreate()">
+          <mat-icon class="item-icon blank-icon">post_add</mat-icon>
+          <div class="item-info">
+            <span class="item-title">Blank Form</span>
+            <span class="item-desc">Create empty custom form</span>
+          </div>
+        </button>
+        <button type="button" class="dropdown-item" (click)="triggerTemplates()">
+          <mat-icon class="item-icon template-icon">dashboard_customize</mat-icon>
+          <div class="item-info">
+            <span class="item-title">From Template</span>
+            <span class="item-desc">Browse ready-made forms</span>
+          </div>
+        </button>
+        <button type="button" class="dropdown-item" (click)="triggerAiCreate()">
+          <mat-icon class="item-icon ai-icon">auto_awesome</mat-icon>
+          <div class="item-info">
+            <span class="item-title">AI Form Generator</span>
+            <span class="item-desc">Build with natural prompt</span>
+          </div>
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Scrollable Navigation Items -->
+  <div class="menu-nav-scroll">
+    <!-- Main Navigation Section -->
+    <div class="nav-section">
+      @if (!isCollapsed()) {
+        <div class="section-label">MAIN</div>
+      }
+      <nav class="nav-list">
+        @for (item of mainNavItems; track item.id) {
+          <button
+            type="button"
+            class="nav-item"
+            [class.active]="activeItem() === item.id"
+            (click)="selectItem(item)"
+            [title]="item.label"
+          >
+            <mat-icon class="nav-icon">{{ item.icon }}</mat-icon>
+            @if (!isCollapsed()) {
+              <span class="nav-label">{{ item.label }}</span>
+              @if (item.id === 'all-forms' && formCount > 0) {
+                <span class="nav-badge count-badge">{{ formCount }}</span>
+              }
+            }
+          </button>
+        }
+      </nav>
+    </div>
+
+    <!-- Views Section -->
+    <div class="nav-section">
+      @if (!isCollapsed()) {
+        <div class="section-label">VIEWS</div>
+      }
+      <nav class="nav-list">
+        @for (item of viewItems; track item.id) {
+          <button
+            type="button"
+            class="nav-item"
+            [class.active]="activeItem() === item.id"
+            (click)="selectItem(item)"
+            [title]="item.label"
+          >
+            <mat-icon class="nav-icon">{{ item.icon }}</mat-icon>
+            @if (!isCollapsed()) {
+              <span class="nav-label">{{ item.label }}</span>
+              @if (item.badge) {
+                <span class="nav-badge">{{ item.badge }}</span>
+              }
+            }
+          </button>
+        }
+      </nav>
+    </div>
+
+    <!-- Folders / Categories Section -->
+    @if (!isCollapsed()) {
+      <div class="nav-section">
+        <div class="section-header-row">
+          <span class="section-label">CATEGORIES</span>
+        </div>
+        <nav class="nav-list">
+          @for (folder of folderItems; track folder.id) {
+            <button
+              type="button"
+              class="nav-item folder-item"
+              [class.active]="activeItem() === 'folder-' + folder.id"
+              (click)="selectFolder(folder.id)"
+              [title]="folder.label"
+            >
+              <span class="folder-dot" [style.background-color]="folder.color"></span>
+              <span class="nav-label">{{ folder.label }}</span>
+              <span class="nav-badge">{{ folder.count }}</span>
+            </button>
+          }
+        </nav>
+      </div>
+    }
+  </div>
+
+  <!-- Bottom / Storage & User Info -->
+  <div class="menu-footer">
+    @if (!isCollapsed()) {
+      <!-- Storage capacity card -->
+      <div class="storage-card">
+        <div class="storage-meta">
+          <span class="storage-label">Forms Used</span>
+          <span class="storage-value">{{ formCount }} / 100</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" [style.width.%]="formCount > 100 ? 100 : formCount"></div>
+        </div>
+      </div>
+    }
+
+    <!-- Quick User Profile Link -->
+    @if (authService.currentUser(); as user) {
+      <div
+        class="user-profile-row"
+        routerLink="/profile"
+        [title]="'View Profile (' + (user.email || user.username) + ')'"
+      >
+        <div class="user-avatar-circle">
+          @if (user.profileImage) {
+            <img [src]="user.profileImage" alt="User avatar" />
+          } @else {
+            <span>{{ getUserInitial(user) }}</span>
+          }
+        </div>
+        @if (!isCollapsed()) {
+          <div class="user-details-col">
+            <span class="user-fullname">{{ user.username || 'User' }}</span>
+            <span class="user-subtext">{{ user.email }}</span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</aside>
