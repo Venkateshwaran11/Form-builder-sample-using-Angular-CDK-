@@ -44,10 +44,15 @@ exports.saveOrUpdateForm = async (req, res) => {
 // Get All Form Definitions
 exports.getAllForms = async (req, res) => {
   try {
+    const userId = req.user?.user;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
     let query = {
       $or: [
-        { createdBy: req.query.createdBy },
-        { "assignments.userId": req.query.createdBy }
+        { createdBy: userId },
+        { "assignments.userId": userId }
       ]
     };
 
@@ -68,20 +73,25 @@ exports.getAllForms = async (req, res) => {
 
     const counts = await Response.aggregate([
       {
+        $match: {
+          formId: { $in: forms.map(form => form.name) }
+        }
+      },
+      {
         $group: {
-          _id: "$formId",
+          _id: '$formId',
           responseCount: { $sum: 1 }
         }
       }
     ]);
 
     const countMap = new Map(
-      counts.map(c => [c._id.toString(), c.responseCount])
+      counts.map(c => [c._id, c.responseCount])
     );
 
     const formsWithCounts = forms.map(form => ({
       ...form,
-      responseCount: countMap.get(form._id.toString()) || 0
+      responseCount: countMap.get(form.name) ?? 0
     }));
     res.json(formsWithCounts);
   } catch (err) {
