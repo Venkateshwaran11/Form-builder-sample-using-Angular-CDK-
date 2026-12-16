@@ -22,10 +22,15 @@
             autocomplete="username"
             required>
         </div>
-        <div class="error-feedback" *ngIf="formGroup.get('username')?.invalid && formGroup.get('username')?.touched">
-          <span *ngIf="formGroup.get('username')?.errors?.['required']">Username is required</span>
-          <span *ngIf="formGroup.get('username')?.errors?.['minlength']">Username must be at least 3 characters</span>
-        </div>
+        @if (formGroup.get('username')?.invalid && formGroup.get('username')?.touched) {
+          <div class="error-feedback">
+            @if (formGroup.get('username')?.errors?.['required']) {
+              <span>Username is required</span>
+            } @else if (formGroup.get('username')?.errors?.['minlength']) {
+              <span>Username must be at least 3 characters</span>
+            }
+          </div>
+        }
       </div>
 
       <!-- Email Address -->
@@ -41,10 +46,15 @@
             autocomplete="email"
             required>
         </div>
-        <div class="error-feedback" *ngIf="formGroup.get('email')?.invalid && formGroup.get('email')?.touched">
-          <span *ngIf="formGroup.get('email')?.errors?.['required']">Email is required</span>
-          <span *ngIf="formGroup.get('email')?.errors?.['email']">Please enter a valid email address</span>
-        </div>
+        @if (formGroup.get('email')?.invalid && formGroup.get('email')?.touched) {
+          <div class="error-feedback">
+            @if (formGroup.get('email')?.errors?.['required']) {
+              <span>Email is required</span>
+            } @else if (formGroup.get('email')?.errors?.['email']) {
+              <span>Please enter a valid email address</span>
+            }
+          </div>
+        }
       </div>
 
       <!-- Password -->
@@ -68,10 +78,15 @@
             <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
           </button>
         </div>
-        <div class="error-feedback" *ngIf="formGroup.get('password')?.invalid && formGroup.get('password')?.touched">
-          <span *ngIf="formGroup.get('password')?.errors?.['required']">Password is required</span>
-          <span *ngIf="formGroup.get('password')?.errors?.['minlength']">Password must be at least 6 characters</span>
-        </div>
+        @if (formGroup.get('password')?.invalid && formGroup.get('password')?.touched) {
+          <div class="error-feedback">
+            @if (formGroup.get('password')?.errors?.['required']) {
+              <span>Password is required</span>
+            } @else if (formGroup.get('password')?.errors?.['minlength']) {
+              <span>Password must be at least 6 characters</span>
+            }
+          </div>
+        }
       </div>
 
       <!-- Email credentials notification -->
@@ -82,10 +97,13 @@
 
       <!-- Submit Button -->
       <button type="submit" class="signup-btn" [disabled]="isLoading">
-        <mat-icon class="spin-icon" *ngIf="isLoading">sync</mat-icon>
-        <span *ngIf="!isLoading">Create Account</span>
-        <span *ngIf="isLoading">Creating Account...</span>
-        <mat-icon class="btn-icon" *ngIf="!isLoading">arrow_forward</mat-icon>
+        @if (isLoading) {
+          <mat-icon class="spin-icon">sync</mat-icon>
+          <span>Creating Account...</span>
+        } @else {
+          <span>Create Account</span>
+          <mat-icon class="btn-icon">arrow_forward</mat-icon>
+        }
       </button>
 
       <!-- Footer -->

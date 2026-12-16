@@ -206,7 +206,7 @@
 
       <div class="dashboard-error" *ngIf="!isLoading && errorMessage()" role="alert">
         <p>{{ errorMessage() }}</p>
-        <button type="button" class="primary-btn" (click)="loadForms()">Try again</button>
+        <button type="button" class="primary-btn" aria-label="Retry loading forms" (click)="retryLoad()">Retry</button>
       </div>
 
       <ng-container *ngIf="!isLoading && !errorMessage()">

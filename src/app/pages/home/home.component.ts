@@ -149,6 +149,10 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.searchSubject.next(this.searchQuery());
   }
 
+  retryLoad() {
+    this.loadForms();
+  }
+
   onFilterChange(): void {
     this.searchSubject.next(this.searchQuery());
   }

@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +11,7 @@ import { exhaustMap, Subject, takeUntil, tap, finalize, catchError, EMPTY } from
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, RouterModule],
+  imports: [ FormsModule, MatIconModule, RouterModule],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'
 })

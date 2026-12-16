@@ -2,7 +2,9 @@
 
 <div class="app-container" [class.swagger-page]="isSwaggerPage">
   <!-- Routed Content Pages -->
-  <app-navbar *ngIf="showNavbar" [isViewerMode]="isViewerMode"></app-navbar>
+  @if (showNavbar) {
+    <app-navbar [isViewerMode]="isViewerMode"></app-navbar>
+  }
   <div class="main-content" [class.swagger-page]="isSwaggerPage">
     <router-outlet></router-outlet>
   </div>
