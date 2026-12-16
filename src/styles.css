@@ -134,6 +134,47 @@ body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
   outline-offset: 2px;
 }
 
+.admin-form-responses-action {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0 auto;
+  padding: 5px 8px;
+  color: #0369a1;
+  background: #e0f2fe;
+  border: 1px solid #bae6fd;
+  border-radius: 6px;
+  box-sizing: border-box;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-form-responses-action svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.admin-form-responses-action:hover {
+  color: #075985;
+  background: #bae6fd;
+  border-color: #7dd3fc;
+}
+
+.admin-form-responses-action:focus-visible {
+  outline: 2px solid #0ea5e9;
+  outline-offset: 2px;
+}
+
 .user-list-layout .slickgrid-pagination-top .slick-pagination {
   display: flex;
   align-items: center;
@@ -337,4 +378,20 @@ body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 
 @keyframes spin {
   100% { transform: rotate(360deg); }
+}
+
+app-slickgrid .slick-header-column:not(:last-child) {
+  box-shadow: inset -1px 0 0 #cbd5e1;
+}
+
+app-slickgrid .slick-row .slick-cell:not(:last-child) {
+  box-shadow: inset -1px 0 0 #e2e8f0;
+}
+
+app-slickgrid .slick-cell.admin-form-response-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 0;
 }

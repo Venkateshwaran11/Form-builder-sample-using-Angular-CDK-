@@ -132,7 +132,7 @@
       "/forms/dashboard": {
         "get": {
           "summary": "Get the authenticated user's forms dashboard",
-          "description": "Returns forms, status totals, and response totals after applying the supplied filters. Administrators receive workspace-wide results; other users receive forms they own or can access.",
+          "description": "Returns filtered forms and summary totals, a seven-day response trend for matching forms, and the active account count for administrators. Administrators receive workspace-wide results; other users receive forms they own or can access.",
           "tags": ["Forms"],
           "security": [{ "bearerAuth": [] }],
           "parameters": [
@@ -171,7 +171,7 @@
           ],
           "responses": {
             "200": {
-              "description": "Dashboard forms and filtered summary totals"
+              "description": "Dashboard forms, filtered totals, daily response counts, and admin-only active-user count"
             },
             "400": {
               "description": "Invalid filter"

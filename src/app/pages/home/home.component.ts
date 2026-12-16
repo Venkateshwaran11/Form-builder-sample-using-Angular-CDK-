@@ -14,6 +14,27 @@ import { SnackbarService } from '../../shared/services/snackbar.service';
 import { FormTemplateService, FormTemplate } from '../../shared/services/form-template.service';
 import { TemplateGalleryDialogComponent } from '../../shared/dialogs/template-gallery-dialog/template-gallery-dialog.component';
 import { MenuComponent } from '../../shared/components/menu/menu.component';
+
+interface DashboardSummary {
+  totalForms: number;
+  draftForms: number;
+  publishedForms: number;
+  archivedForms: number;
+  totalResponses: number;
+  activeUsers: number | null;
+}
+
+interface ResponseTrendPoint {
+  date: string;
+  count: number;
+}
+
+interface DashboardResponse {
+  forms: any[];
+  summary?: Partial<DashboardSummary>;
+  responseTrend?: ResponseTrendPoint[];
+}
+
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -27,7 +48,17 @@ export class HomeComponent implements OnInit, OnDestroy {
   apiUrl = environment.apiUrl;
   private snackbar = inject(SnackbarService)
   forms = signal<any[]>([]);
-  summary = signal({ totalForms: 0, draftForms: 0, publishedForms: 0, archivedForms: 0, totalResponses: 0 });
+  summary = signal<DashboardSummary>({
+    totalForms: 0,
+    draftForms: 0,
+    publishedForms: 0,
+    archivedForms: 0,
+    totalResponses: 0,
+    activeUsers: null
+  });
+  responseTrend = signal<ResponseTrendPoint[]>([]);
+  responseTrendTotal = computed(() => this.responseTrend().reduce((total, point) => total + point.count, 0));
+  responseTrendMax = computed(() => Math.max(0, ...this.responseTrend().map(point => point.count)));
   searchQuery = signal<string>('');
   errorMessage = signal<string | null>(null);
   statusFilter = signal('all');
@@ -65,6 +96,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       switchMap((query) => {
         this.isLoading = true;
         this.errorMessage.set(null);
+        this.responseTrend.set([]);
         let params = new HttpParams()
           .set('name', query)
           .set('status', this.statusFilter())
@@ -76,7 +108,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         if (this.dateTo()) {
           params = params.set('to', this.dateTo());
         }
-        return this.http.get<any>(`${this.apiUrl}/forms/dashboard`, { params }).pipe(
+        return this.http.get<DashboardResponse>(`${this.apiUrl}/forms/dashboard`, { params }).pipe(
           retry({
             count: 3,
             delay: (error) => {
@@ -92,13 +124,16 @@ export class HomeComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (data) => {
         this.forms.set(data.forms || []);
-        this.summary.set(data.summary || {
+        this.summary.set({
           totalForms: 0,
           draftForms: 0,
           publishedForms: 0,
           archivedForms: 0,
-          totalResponses: 0
+          totalResponses: 0,
+          activeUsers: null,
+          ...(data.summary ?? {})
         });
+        this.responseTrend.set(data.responseTrend || []);
         this.formCount.set(this.summary().totalForms);
         this.isLoading = false;
       },
@@ -116,6 +151,18 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   onFilterChange(): void {
     this.searchSubject.next(this.searchQuery());
+  }
+
+  responseBarHeight(count: number): number {
+    const maxCount = this.responseTrendMax();
+    return maxCount === 0 ? 0 : (count / maxCount) * 100;
+  }
+
+  responseTrendDayLabel(date: string): string {
+    const parsedDate = new Date(`${date}T12:00:00Z`);
+    return Number.isNaN(parsedDate.getTime())
+      ? ''
+      : new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' }).format(parsedDate);
   }
 
   clearFilters(): void {

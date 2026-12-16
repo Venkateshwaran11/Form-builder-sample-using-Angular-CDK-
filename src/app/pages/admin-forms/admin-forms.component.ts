@@ -68,6 +68,27 @@ export class AdminFormsComponent {
     { id: 'fieldCount', name: 'Fields', field: 'fieldCount', minWidth: 75, maxWidth: 90 },
     { id: 'responseCount', name: 'Responses', field: 'responseCount', minWidth: 90, maxWidth: 110 },
     {
+      id: 'viewResponses',
+      name: 'View responses',
+      field: '_id',
+      sortable: false,
+      filterable: false,
+      excludeFromExport: true,
+      cssClass: 'admin-form-response-cell',
+      width: 110,
+      minWidth: 110,
+      maxWidth: 110,
+      formatter: () => '<button type="button" class="admin-form-responses-action" aria-label="View responses" title="View responses"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h17"></path><path d="M8 16v-4"></path><path d="M13 16V8"></path><path d="M18 16v-7"></path></svg>View</button>',
+      onCellClick: (event, args) => {
+        const target = event.target;
+        if (target instanceof Element && target.closest('.admin-form-responses-action')) {
+          this.router.navigate(['/responses', args.dataContext._id], {
+            queryParams: { returnTo: '/admin/forms' }
+          });
+        }
+      }
+    },
+    {
       id: 'createdAt',
       name: 'Created',
       field: 'createdAt',
@@ -132,7 +153,7 @@ export class AdminFormsComponent {
     enableSorting: false,
     enableFiltering: false,
     showHeaderRow: false,
-    gridHeight: 400,
+    gridHeight: 500,
     autoResize: {
       container: '#admin-forms-grid-container',
       calculateAvailableSizeBy: 'container',
