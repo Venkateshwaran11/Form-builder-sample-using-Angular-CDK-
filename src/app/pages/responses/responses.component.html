@@ -1,50 +1,127 @@
-<div class="responses-page">
-  <div class="header">
-    <button class="back-btn" (click)="goBack()">
-      <mat-icon>arrow_back</mat-icon>
-      Back to Dashboard
-    </button>
-    <div class="title-area">
-      <h2>{{ formDisplayName }}</h2>
-      <span class="badge">{{ responses.length }} Responses</span>
+<main class="responses-page">
+  <header class="responses-header">
+    <div class="responses-topbar">
+      <button type="button" class="back-btn" (click)="goBack()">
+        <mat-icon>arrow_back</mat-icon>
+        Back to forms
+      </button>
+      <button
+        type="button"
+        class="refresh-btn"
+        aria-label="Refresh responses"
+        [disabled]="isLoading()"
+        (click)="loadFormData()">
+        <mat-icon>refresh</mat-icon>
+        Refresh
+      </button>
     </div>
-  </div>
 
-  <!-- Spin Loader -->
-  <div class="fb-loader-container" *ngIf="isLoading">
-    <div class="fb-spinner-wrapper">
-      <div class="fb-spinner-ring"></div>
-      <mat-icon class="fb-spinner-icon">dynamic_form</mat-icon>
-    </div>
-    <span class="fb-loader-text">Loading responses...</span>
-  </div>
-
-  <ng-container *ngIf="!isLoading">
-  <div class="table-container" *ngIf="responses.length > 0; else noResponses">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Submitted At</th>
-          <th *ngFor="let col of tableColumns">{{ col }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let res of responses">
-          <td class="timestamp-col">{{ res.submittedAt | date:'short' }}</td>
-          <td *ngFor="let col of tableColumns">{{ formatData(res.data[col]) }}</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <ng-template #noResponses>
-    <div class="empty-state">
-      <div class="empty-icon">
-        <mat-icon>inbox</mat-icon>
+    <div class="responses-overview">
+      <div class="title-copy">
+        <span class="eyebrow">FORM RESPONSES</span>
+        <h1>{{ formDisplayName() }}</h1>
+        <p>Review and search submissions for this form.</p>
       </div>
-      <h3>No Responses Yet</h3>
-      <p>Once users submit data to your form, it will appear here.</p>
+
+      <section class="response-stats" aria-label="Response summary">
+        <article class="response-stat-card">
+          <span class="response-stat-icon total-responses-icon" aria-hidden="true">
+            <mat-icon>forum</mat-icon>
+          </span>
+          <span class="response-stat-copy">
+            <span>Total responses</span>
+            <strong>{{ responses().length }}</strong>
+          </span>
+        </article>
+        <article class="response-stat-card">
+          <span class="response-stat-icon latest-response-icon" aria-hidden="true">
+            <mat-icon>schedule</mat-icon>
+          </span>
+          <span class="response-stat-copy">
+            <span>Latest submission</span>
+            <strong>{{ latestSubmission() ? (latestSubmission() | date:'medium') : 'No submissions yet' }}</strong>
+          </span>
+        </article>
+      </section>
     </div>
-  </ng-template>
-  </ng-container>
-</div>
+  </header>
+
+  <section class="responses-panel" aria-label="Form submissions">
+    <div class="panel-header">
+      <div>
+        <h2>Submissions</h2>
+        <p>Responses are listed with the newest submission first.</p>
+      </div>
+      <label class="response-search" *ngIf="responses().length > 0">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input
+          type="search"
+          placeholder="Search responses"
+          aria-label="Search responses"
+          [value]="searchQuery()"
+          (input)="onSearchChange($event)">
+        <button
+          *ngIf="searchQuery()"
+          type="button"
+          aria-label="Clear response search"
+          (click)="clearSearch()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </label>
+    </div>
+
+    <div class="response-loading" *ngIf="isLoading()" role="status">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      Loading responses...
+    </div>
+
+    <div class="response-error" *ngIf="!isLoading() && errorMessage()" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <p>{{ errorMessage() }}</p>
+      <button type="button" (click)="loadFormData()">Try again</button>
+    </div>
+
+    <div class="empty-state" *ngIf="!isLoading() && !errorMessage() && responses().length === 0">
+      <span class="empty-icon" aria-hidden="true">
+        <mat-icon>inbox</mat-icon>
+      </span>
+      <h3>No responses yet</h3>
+      <p>When someone submits this form, their response will appear here.</p>
+      <button type="button" class="empty-back-btn" (click)="goBack()">
+        <mat-icon>arrow_back</mat-icon>
+        Back to forms
+      </button>
+    </div>
+
+    <div class="no-search-results" *ngIf="!isLoading() && !errorMessage() && responses().length > 0 && filteredResponses().length === 0">
+      <mat-icon>search_off</mat-icon>
+      <span>No responses match “{{ searchQuery() }}”.</span>
+      <button type="button" (click)="clearSearch()">Clear search</button>
+    </div>
+
+    <div class="table-container" *ngIf="!isLoading() && !errorMessage() && filteredResponses().length > 0">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="row-number-col">#</th>
+            <th>Submitted</th>
+            <th *ngFor="let col of tableColumns()">{{ col }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let response of filteredResponses(); let rowIndex = index">
+            <td class="row-number-col">{{ rowIndex + 1 }}</td>
+            <td class="timestamp-col">
+              {{ response.submittedAt ? (response.submittedAt | date:'medium') : '—' }}
+            </td>
+            <td *ngFor="let col of tableColumns()">
+              <span class="response-cell-value" [title]="formatData(response.data?.[col])">
+                {{ formatData(response.data?.[col]) }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>

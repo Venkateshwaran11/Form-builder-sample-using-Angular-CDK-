@@ -213,35 +213,74 @@ exports.getFormsDashboard = async (req, res) => {
       .sort({ updatedAt: -1, _id: -1 })
       .lean();
 
-    const [totalForms, draftForms, publishedForms, archivedForms, responseCounts] = await Promise.all([
+    const trendStart = new Date();
+    trendStart.setUTCHours(0, 0, 0, 0);
+    trendStart.setUTCDate(trendStart.getUTCDate() - 6);
+
+    const [totalForms, draftForms, publishedForms, archivedForms, responseCounts, responseTrendCounts, activeUsers] = await Promise.all([
       Form.countDocuments(query),
       Form.countDocuments({ $and: [query, { status: 'draft' }] }),
       Form.countDocuments({ $and: [query, { status: 'published' }] }),
       Form.countDocuments({ $and: [query, { status: 'archived' }] }),
       forms.length
         ? Response.aggregate([
-            { $match: { formId: { $in: forms.map(form => form.name) } } },
+            { $match: { formId: { $in: forms.map(form => form._id) } } },
             { $group: { _id: '$formId', responseCount: { $sum: 1 } } }
           ])
-        : Promise.resolve([])
+        : Promise.resolve([]),
+      forms.length
+        ? Response.aggregate([
+            {
+              $match: {
+                formId: { $in: forms.map(form => form._id.toString()) },
+                submittedAt: { $gte: trendStart }
+              }
+            },
+            {
+              $group: {
+                _id: {
+                  $dateToString: {
+                    format: '%Y-%m-%d',
+                    date: '$submittedAt',
+                    timezone: 'UTC'
+                  }
+                },
+                count: { $sum: 1 }
+              }
+            },
+            { $sort: { _id: 1 } }
+          ])
+        : Promise.resolve([]),
+      actor.role === 'admin' ? User.countDocuments({ isActive: true }) : Promise.resolve(null)
     ]);
 
     const responseCountByFormName = new Map(
       responseCounts.map(count => [count._id, count.responseCount])
     );
+    const responseTrendCountByDate = new Map(
+      responseTrendCounts.map(count => [count._id, count.count])
+    );
     const dashboardForms = forms.map(form => ({
       ...form,
       responseCount: responseCountByFormName.get(form.name) ?? 0
     }));
+    const responseTrend = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(trendStart);
+      date.setUTCDate(date.getUTCDate() + index);
+      const dateKey = date.toISOString().slice(0, 10);
+      return { date: dateKey, count: responseTrendCountByDate.get(dateKey) ?? 0 };
+    });
 
     res.json({
       forms: dashboardForms,
+      responseTrend,
       summary: {
         totalForms,
         draftForms,
         publishedForms,
         archivedForms,
-        totalResponses: dashboardForms.reduce((total, form) => total + form.responseCount, 0)
+        totalResponses: dashboardForms.reduce((total, form) => total + form.responseCount, 0),
+        activeUsers
       }
     });
   } catch (err) {

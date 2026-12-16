@@ -89,7 +89,10 @@
       </div>
     </div>
 
-    <section class="dashboard-summary" aria-label="Filtered form activity">
+    <section
+      class="dashboard-summary"
+      [class.admin-dashboard-summary]="isAdmin()"
+      aria-label="Filtered form activity">
       <article class="dashboard-stat total-stat">
         <span class="stat-icon"><mat-icon>description</mat-icon></span>
         <span><small>Forms</small><strong>{{ summary().totalForms }}</strong></span>
@@ -106,6 +109,36 @@
         <span class="stat-icon"><mat-icon>bar_chart</mat-icon></span>
         <span><small>Responses</small><strong>{{ summary().totalResponses }}</strong></span>
       </article>
+      <article class="dashboard-stat users-stat" *ngIf="isAdmin()">
+        <span class="stat-icon"><mat-icon>group</mat-icon></span>
+        <span><small>Active users</small><strong>{{ summary().activeUsers ?? 0 }}</strong></span>
+      </article>
+    </section>
+
+    <section
+      class="dashboard-response-trend"
+      *ngIf="!isLoading && responseTrend().length > 0"
+      aria-label="Response activity for the last seven days">
+      <div class="response-trend-summary">
+        <div>
+          <h3>Response activity</h3>
+          <p>Daily submissions · Last 7 days</p>
+        </div>
+        <strong>{{ responseTrendTotal() }}<span> responses</span></strong>
+      </div>
+      <div class="response-trend-bars" role="list">
+        <div
+          class="response-trend-day"
+          role="listitem"
+          *ngFor="let point of responseTrend()"
+          [attr.aria-label]="responseTrendDayLabel(point.date) + ': ' + point.count + ' responses'">
+          <span class="response-trend-count" aria-hidden="true">{{ point.count }}</span>
+          <span class="response-trend-track" aria-hidden="true">
+            <span class="response-trend-bar" [style.height.%]="responseBarHeight(point.count)"></span>
+          </span>
+          <span class="response-trend-label" aria-hidden="true">{{ responseTrendDayLabel(point.date) }}</span>
+        </div>
+      </div>
     </section>
 
     <section class="dashboard-filters" aria-label="Filter forms">

@@ -1,4 +1,6 @@
 const Response = require('../models/Response');
+const Form = require('../models/Form');
+const User = require('../models/User');
 
 // Save a Dynamic Form Submission
 exports.saveResponse = async (req, res) => {
@@ -15,7 +17,38 @@ exports.saveResponse = async (req, res) => {
 // Get All Responses for a specific form
 exports.getResponsesByFormId = async (req, res) => {
   try {
-    const responses = await Response.find({ formId: req.params.formId }).sort({ submittedAt: -1 });
+    const userId = req.user?.user || req.user?.id || req.user?._id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const formId = req.params.formId;
+    let form = /^[a-f\d]{24}$/i.test(formId)
+      ? await Form.findById(formId).select('name createdBy assignments')
+      : await Form.findOne({ name: formId }).select('name createdBy assignments');
+    if (!form && /^[a-f\d]{24}$/i.test(formId)) {
+      form = await Form.findOne({ name: formId }).select('name createdBy assignments');
+    }
+    if (!form) {
+      return res.status(404).json({ error: 'Form not found' });
+    }
+
+    const actor = await User.findById(userId).select('role');
+    if (!actor) {
+      return res.status(401).json({ error: 'User not found' });
+    }
+
+    const userIdString = String(userId);
+    const hasViewPermission = form.assignments?.some(
+      assignment =>
+        String(assignment.userId) === userIdString &&
+        ['owner', 'editor', 'viewer'].includes(assignment.role)
+    );
+    if (actor.role !== 'admin' && String(form.createdBy) !== userIdString && !hasViewPermission) {
+      return res.status(403).json({ error: 'You do not have permission to view these responses' });
+    }
+
+    const responses = await Response.find({ formId: formId }).sort({ submittedAt: -1 });
     res.json(responses);
   } catch (err) {
     res.status(500).json({ error: err.message });
