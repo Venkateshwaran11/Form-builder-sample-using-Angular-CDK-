@@ -82,6 +82,16 @@ exports.updateUser = async (req, res) => {
             role,
             isActive
         }
+        if (body.bio !== undefined) {
+            if (typeof body.bio !== 'string') {
+                return res.status(400).json({ message: 'Bio must be a string' })
+            }
+            const normalizedBio = body.bio.trim()
+            if (Array.from(normalizedBio).length > 500) {
+                return res.status(400).json({ message: 'Bio must be 500 characters or fewer' })
+            }
+            updates.bio = normalizedBio
+        }
         for (const field of ['department', 'designation', 'phone']) {
             if (body[field] !== undefined && typeof body[field] !== 'string') {
                 return res.status(400).json({ message: `${field} must be a string` })
