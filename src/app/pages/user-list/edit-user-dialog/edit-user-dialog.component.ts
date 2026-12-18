@@ -1,10 +1,17 @@
 import { Component, inject } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { UserListItem, UserRole, UserUpdatePayload } from '../user-list.service';
 
 export interface EditUserDialogData {
   user: UserListItem;
+}
+
+export function unicodeMaxLength(maxLength: number): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value ?? '';
+    return Array.from(value).length <= maxLength ? null : { maxlength: { requiredLength: maxLength, actualLength: Array.from(value).length } };
+  };
 }
 
 @Component({
@@ -29,8 +36,13 @@ export class EditUserDialogComponent {
     department: this.formBuilder.control(this.data.user.department ?? ''),
     designation: this.formBuilder.control(this.data.user.designation ?? ''),
     phone: this.formBuilder.control(this.data.user.phone ?? ''),
+    bio: this.formBuilder.control(this.data.user.bio ?? '', unicodeMaxLength(500)),
     isActive: this.formBuilder.control(this.data.user.isActive ?? false)
   });
+
+  get bioCharacterCount(): number {
+    return Array.from(this.form.controls.bio.value ?? '').length;
+  }
 
   save(): void {
     if (this.form.invalid) {

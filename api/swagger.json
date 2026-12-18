@@ -263,6 +263,7 @@
                       "department": { "type": "string" },
                       "designation": { "type": "string" },
                       "phone": { "type": "string" },
+                      "bio": { "type": "string", "maxLength": 500 },
                       "isActive": { "type": "boolean" }
                     }
                   }

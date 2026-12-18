@@ -52,6 +52,16 @@
           <span>Designation</span>
           <input type="text" formControlName="designation">
         </label>
+
+        <label class="form-field bio-field">
+          <span>Bio</span>
+          <textarea formControlName="bio" rows="4"></textarea>
+          @if (form.controls.bio.hasError('maxlength')) {
+            <small class="field-error">Bio cannot exceed 500 characters.</small>
+          } @else {
+            <small class="character-count">{{ bioCharacterCount }} / 500</small>
+          }
+        </label>
       </div>
 
       <label class="active-toggle">

@@ -14,7 +14,17 @@ const UserSchema = new mongoose.Schema({
     password: { type: String, required: true },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
     profileImage: { type: String, default: '' },
-    bio: { type: String, default: '' },
+    bio: {
+        type: String,
+        default: '',
+        trim: true,
+        validate: {
+            validator(value) {
+                return Array.from(value ?? '').length <= 500
+            },
+            message: 'Bio cannot exceed 500 characters'
+        }
+    },
     phone: { type: String, default: '' },
     designation: { type: String, default: '' },
     department: { type: String, default: '' },

@@ -61,7 +61,8 @@ mat-dialog-content {
 }
 
 .form-field input,
-.form-field select {
+.form-field select,
+.form-field textarea {
   width: 100%;
   min-height: 40px;
   padding: 8px 10px;
@@ -74,10 +75,27 @@ mat-dialog-content {
   font-weight: 400;
 }
 
+.form-field textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.bio-field {
+  grid-column: 1 / -1;
+}
+
 .form-field input:focus,
-.form-field select:focus {
+.form-field select:focus,
+.form-field textarea:focus {
   border-color: #6366f1;
   outline: 2px solid rgb(99 102 241 / 16%);
+}
+
+.character-count {
+  align-self: flex-end;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .field-error {

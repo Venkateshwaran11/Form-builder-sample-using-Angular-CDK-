@@ -12,7 +12,8 @@ export interface UserListItem {
   designation?: string;
   isActive?: boolean;
   lastLogin?: string;
-  phone?:string
+  phone?: string;
+  bio?: string;
 }
 
 export type UserRole = 'user' | 'admin';
@@ -24,6 +25,7 @@ export interface UserUpdatePayload {
   department: string;
   designation: string;
   phone: string;
+  bio: string;
   isActive: boolean;
 }
 
