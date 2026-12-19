@@ -5,6 +5,8 @@ const registerAndLoginController = require('../controllers/registerAndLoginContr
 
 router.post('/register', registerAndLoginController.registerUser);
 router.post('/login', registerAndLoginController.loginUser);
+router.post('/forgot-password', registerAndLoginController.requestPasswordReset);
+router.post('/reset-password/:token', registerAndLoginController.resetPassword);
 
 router.get('/profile', auth, registerAndLoginController.getProfile);
 router.put('/profile', auth, registerAndLoginController.updateProfile);

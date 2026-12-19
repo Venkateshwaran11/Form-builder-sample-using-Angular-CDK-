@@ -317,9 +317,64 @@ If you have questions, please reach out to our support team.
   };
 }
 
+async function sendPasswordResetEmail({ to, username, token }) {
+  const transporter = getTransporter();
+  const appUrl = (process.env.CLIENT_URL || 'http://localhost:4200').replace(/\/+$/, '');
+  const resetUrl = `${appUrl}/reset-password/${encodeURIComponent(token)}`;
+  const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_USER || '"Form Builder" <no-reply@formbuilder.com>';
+  const safeUsername = String(username)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+  const textContent = `
+Hello ${username},
+
+We received a request to reset your Form Builder password.
+
+Reset your password: ${resetUrl}
+
+This link expires in 60 minutes. If you did not request a password reset, you can ignore this email.
+`;
+
+  const htmlContent = `
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0; font-family:Arial,sans-serif; background:#f1f5f9; color:#1e293b;">
+  <div style="max-width:560px; margin:40px auto; background:#ffffff; border-radius:16px; padding:32px;">
+    <h1 style="margin-top:0;">Reset your password</h1>
+    <p>Hello <strong>${safeUsername}</strong>,</p>
+    <p>We received a request to reset your Form Builder password.</p>
+    <p style="text-align:center; margin:28px 0;">
+      <a href="${resetUrl}" style="display:inline-block; background:#4f46e5; color:#ffffff; text-decoration:none; padding:14px 24px; border-radius:8px; font-weight:bold;">Reset Password</a>
+    </p>
+    <p>This link expires in 60 minutes.</p>
+    <p>If you did not request a password reset, you can ignore this email.</p>
+  </div>
+</body>
+</html>
+`;
+
+  const info = await transporter.sendMail({
+    from: fromAddress,
+    to,
+    subject: 'Reset your Form Builder password',
+    text: textContent,
+    html: htmlContent
+  });
+
+  return {
+    success: true,
+    messageId: info.messageId
+  };
+}
+
 module.exports = {
   sendCredentialsEmail,
   sendInactivityNoticeEmail,
+  sendPasswordResetEmail,
   getTransporter
 };
 

@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const emailService = require('../services/emailService');
 
 exports.registerUser = async (req, res) => {
@@ -61,7 +62,8 @@ exports.registerUser = async (req, res) => {
 
 exports.loginUser = async (req,res) => {
     try{
-        const {email,password} = req.body;
+        const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        const {password} = req.body;
         if(!email ||!password){
             return res.status(400).json({message:"All fields are required"});
         }
@@ -90,6 +92,101 @@ exports.loginUser = async (req,res) => {
         res.status(500).json({ message: 'Failed to login user', error: err.message });
     }
 }
+
+exports.requestPasswordReset = async (req, res) => {
+    try {
+        const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        const genericMessage = 'If an account exists for this email, a password reset link has been sent.';
+
+        if (!email) {
+            return res.status(400).json({ message: 'Email is required' });
+        }
+
+        const user = await User.findOne({ email });
+        if (user) {
+            const rawToken = crypto.randomBytes(32).toString('hex');
+            user.resetPasswordToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+            user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000);
+            await user.save();
+
+            try {
+                await emailService.sendPasswordResetEmail({
+                    to: user.email,
+                    username: user.username,
+                    token: rawToken
+                });
+            } catch (mailErr) {
+                console.error('Failed to send password reset email:', mailErr.message);
+            }
+        }
+
+        return res.status(200).json({ message: genericMessage });
+    } catch (err) {
+        console.error('Error requesting password reset:', err);
+        return res.status(500).json({ message: 'Failed to request password reset' });
+    }
+};
+
+exports.resetPassword = async (req, res) => {
+    try {
+        const token = typeof req.params.token === 'string' ? req.params.token : '';
+        const password = req.body.password;
+        const confirmPassword = req.body.confirmPassword;
+
+        if (!token) {
+            return res.status(400).json({ message: 'Reset token is required' });
+        }
+        if (!password || !confirmPassword) {
+            return res.status(400).json({ message: 'Password and confirmation are required' });
+        }
+        if (password !== confirmPassword) {
+            return res.status(400).json({ message: 'Passwords do not match' });
+        }
+        if (password.length < 6) {
+            return res.status(400).json({ message: 'Password must be at least 6 characters long' });
+        }
+
+        const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+        const user = await User.findOne({
+            resetPasswordToken: tokenHash,
+            resetPasswordExpires: { $gt: new Date() }
+        });
+
+        if (!user) {
+            return res.status(400).json({ message: 'Reset link is invalid or has expired' });
+        }
+
+        const isPreviousPassword = await bcrypt.compare(password, user.password);
+        if (isPreviousPassword) {
+            return res.status(400).json({ message: 'New password must be different from your previous password' });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const resetUser = await User.findOneAndUpdate(
+            {
+                resetPasswordToken: tokenHash,
+                resetPasswordExpires: { $gt: new Date() }
+            },
+            {
+                $set: { password: hashedPassword },
+                $unset: {
+                    resetPasswordToken: '',
+                    resetPasswordExpires: ''
+                }
+            },
+            { new: true }
+        );
+
+        if (!resetUser) {
+            return res.status(400).json({ message: 'Reset link is invalid or has expired' });
+        }
+
+        return res.status(200).json({ message: 'Password has been reset successfully' });
+    } catch (err) {
+        console.error('Error resetting password:', err);
+        return res.status(500).json({ message: 'Failed to reset password' });
+    }
+};
 
 exports.getProfile = async (req, res) => {
     try {
