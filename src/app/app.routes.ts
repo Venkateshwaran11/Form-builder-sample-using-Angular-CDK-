@@ -48,6 +48,15 @@ export const routes: Routes = [
     loadComponent: () => import('./auth/signup/signup.component').then(m => m.SignupComponent),
     canActivate: [guestGuard]
   },
+  {
+    path: 'forgot-password',
+    loadComponent: () => import('./auth/forgot-password/forgot-password.component').then(m => m.ForgotPasswordComponent),
+    canActivate: [guestGuard]
+  },
+  {
+    path: 'reset-password/:token',
+    loadComponent: () => import('./auth/reset-password/reset-password.component').then(m => m.ResetPasswordComponent)
+  },
   { path: 'f/:id', loadComponent: () => import('./pages/viewer/viewer.component').then(m => m.ViewerComponent) },
   { 
     path: 'api-docs', 

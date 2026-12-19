@@ -96,6 +96,67 @@
           }
         }
       },
+      "/auth/forgot-password": {
+        "post": {
+          "summary": "Request a password reset",
+          "description": "Sends a password reset email when an account exists. The public response does not disclose whether the email is registered.",
+          "tags": ["Authentication"],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["email"],
+                  "properties": {
+                    "email": { "type": "string", "format": "email" }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": { "description": "Generic reset request result" },
+            "400": { "description": "Email is missing" },
+            "500": { "description": "Unexpected server error" }
+          }
+        }
+      },
+      "/auth/reset-password/{token}": {
+        "post": {
+          "summary": "Reset a password",
+          "description": "Resets the password using an unexpired, unused reset token.",
+          "tags": ["Authentication"],
+          "parameters": [
+            {
+              "name": "token",
+              "in": "path",
+              "required": true,
+              "schema": { "type": "string" }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["password", "confirmPassword"],
+                  "properties": {
+                    "password": { "type": "string", "minLength": 6 },
+                    "confirmPassword": { "type": "string", "minLength": 6 }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": { "description": "Password reset successfully" },
+            "400": { "description": "Invalid, expired, or reused token or invalid password" },
+            "500": { "description": "Unexpected server error" }
+          }
+        }
+      },
       "/auth/profile": {
         "get": {
           "summary": "Get user profile",

@@ -220,6 +220,25 @@
   font-weight: 500;
 }
 
+.forgot-password-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.forgot-password-link {
+  color: #6366f1;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 4px 0;
+}
+
+.forgot-password-link:hover {
+  color: #4f46e5;
+  text-decoration: underline;
+}
+
 .signup-link {
   color: #6366f1;
   text-decoration: none;

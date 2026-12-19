@@ -22,6 +22,17 @@ export class LoginService {
         return this.http.post(`${this.apiUrl}/auth/register`, user);
     }
 
+    forgotPassword(email: string) {
+        return this.http.post(`${this.apiUrl}/auth/forgot-password`, { email });
+    }
+
+    resetPassword(token: string, password: string, confirmPassword: string) {
+        return this.http.post(`${this.apiUrl}/auth/reset-password/${encodeURIComponent(token)}`, {
+            password,
+            confirmPassword
+        });
+    }
+
     logoutUser() {
         localStorage.removeItem('token');
         localStorage.removeItem('userId');
