@@ -6,6 +6,7 @@ import { LoginService } from './services/login.service';
 import { AuthService } from '../../core/analytics/services/auth.service';
 import { AlertDialogComponent } from '../../shared/dialogs/alert-dialog/alert-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { exhaustMap, Subject, takeUntil, tap, finalize, catchError, EMPTY } from 'rxjs';
 
 @Component({
@@ -43,7 +44,7 @@ export class LoginComponent implements OnInit, OnDestroy {
               this.dialog.open(AlertDialogComponent, {
                 data: {
                   title: 'Error',
-                  message: err.error?.message || 'Login failed. Please check your credentials.',
+                  message: this.getLoginErrorMessage(err),
                   type: 'error'
                 },
                 width: '420px',
@@ -68,6 +69,27 @@ export class LoginComponent implements OnInit, OnDestroy {
           this.router.navigate(['/dashboard']);
         }
       });
+  }
+
+  getLoginErrorMessage(error: unknown): string {
+    const httpError = error as HttpErrorResponse;
+
+    if (httpError?.status === 429) {
+      const retryAfter = httpError.headers?.get('Retry-After');
+      const retrySeconds = Number(retryAfter);
+
+      if (retryAfter && Number.isFinite(retrySeconds) && retrySeconds > 0) {
+        const retryText = retrySeconds >= 60
+          ? `${Math.ceil(retrySeconds / 60)} minute${Math.ceil(retrySeconds / 60) === 1 ? '' : 's'}`
+          : `${retrySeconds} second${retrySeconds === 1 ? '' : 's'}`;
+
+        return `Too many login attempts. Please try again in ${retryText}.`;
+      }
+
+      return 'Too many login attempts. Please wait and try again later.';
+    }
+
+    return httpError?.error?.message || 'Login failed. Please check your credentials.';
   }
 
   login(): void {
