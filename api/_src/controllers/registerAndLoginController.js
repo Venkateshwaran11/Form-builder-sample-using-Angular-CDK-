@@ -65,14 +65,17 @@ exports.loginUser = async (req,res) => {
         const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
         const {password} = req.body;
         if(!email ||!password){
+            res.locals.loginFailureType = 'validation';
             return res.status(400).json({message:"All fields are required"});
         }
         const user = await User.findOne({email});
         if(!user){
+            res.locals.loginFailureType = 'credential_failure';
             return res.status(400).json({message:"User not found"});
         }
         const isPasswordValid = await bcrypt.compare(password,user.password);
         if(!isPasswordValid){
+            res.locals.loginFailureType = 'credential_failure';
             return res.status(400).json({message:"Invalid password"});
         }
 
@@ -86,8 +89,10 @@ exports.loginUser = async (req,res) => {
         delete userObj.password;
         delete userObj.resetPasswordToken;
         delete userObj.resetPasswordExpires;
+        res.locals.loginFailureType = 'success';
         res.status(200).json({message:"Login successful",token,user: userObj});
     }catch(err){
+        res.locals.loginFailureType = 'server_error';
         console.error('Error logging in user:', err);
         res.status(500).json({ message: 'Failed to login user', error: err.message });
     }

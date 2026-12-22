@@ -218,8 +218,9 @@
                 <h3>{{ form.displayName }}</h3>
                 <span class="form-id-badge">{{ form.name }}</span>
               </div>
-              <button class="action-icon-btn danger-color" (click)="deleteForm(form, $event)" title="Delete Form">
-                <mat-icon>delete_outline</mat-icon>
+              <button class="action-icon-btn danger-color" (click)="deleteForm(form, $event)" title="Delete Form"
+                [attr.aria-label]="'Delete form ' + (form.displayName || form.name)">
+                <mat-icon aria-hidden="true">delete_outline</mat-icon>
               </button>
             </div>
 
@@ -252,12 +253,14 @@
                 <mat-icon>bar_chart</mat-icon> Responses
               </button>
 
-              <button class="action-icon-btn info-color" (click)="shareForm(form, $event)" title="Open Public Form">
-                <mat-icon>open_in_new</mat-icon>
+              <button class="action-icon-btn info-color" (click)="shareForm(form, $event)" title="Open Public Form"
+                [attr.aria-label]="'Open public form ' + (form.displayName || form.name)">
+                <mat-icon aria-hidden="true">open_in_new</mat-icon>
               </button>
-              <button class="action-icon-btn info-color" (click)="copyToClipBoard(form, $event)" title="Copy response form url">
-                <mat-icon *ngIf="copiedFormId() !== (form._id || form.name); else copiedIcon">content_copy</mat-icon>
-                <ng-template #copiedIcon><mat-icon>done</mat-icon></ng-template>
+              <button class="action-icon-btn info-color" (click)="copyToClipBoard(form, $event)" title="Copy response form url"
+                [attr.aria-label]="'Copy response form URL for ' + (form.displayName || form.name)">
+                <mat-icon *ngIf="copiedFormId() !== (form._id || form.name); else copiedIcon" aria-hidden="true">content_copy</mat-icon>
+                <ng-template #copiedIcon><mat-icon aria-hidden="true">done</mat-icon></ng-template>
               </button>
             </div>
           </div>
