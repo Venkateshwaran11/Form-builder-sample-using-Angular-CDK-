@@ -203,10 +203,10 @@ module.exports = async function loginRateLimit(req, res, next) {
         });
     }
 
-    Promise.resolve(ensureIndexes(collection)).catch(() => {
-        // A duplicate index failure must not expose storage details.
-    });
-    Promise.resolve(ensureLockIndexes(lockCollection)).catch(() => {});
+    // Promise.resolve(ensureIndexes(collection)).catch(() => {
+    //     // A duplicate index failure must not expose storage details.
+    // });
+    // Promise.resolve(ensureLockIndexes(lockCollection)).catch(() => {});
 
     const now = new Date();
     const normalizedEmail = normalizeEmail(req.body?.email);
