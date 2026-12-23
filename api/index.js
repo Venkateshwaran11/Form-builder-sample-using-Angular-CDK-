@@ -52,7 +52,23 @@ await mongoose.connect(MONGODB_URI)
       initInactivityCron();
     }
   })
-  .catch(err => console.error('❌ MongoDB Connection Error:', err));
+  .catch(err =>{
+  const servers = err.reason?.servers;
+
+  const serverDetails = servers instanceof Map
+    ? Array.from(servers.entries()).map(([address, server]) => ({
+        address,
+        type: server.type,
+        error: server.error?.message || null
+      }))
+    : [];
+
+  console.error('❌ MongoDB Connection Failed:', {
+    name: err.name,
+    message: err.message,
+    cause: err.cause?.message || null,
+    servers: serverDetails
+  }););
 }
 connectDB()
 const swaggerOptions = require('./swagger.json');
