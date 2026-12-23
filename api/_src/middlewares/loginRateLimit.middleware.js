@@ -215,18 +215,24 @@ module.exports = async function loginRateLimit(req, res, next) {
     const emailKey = normalizedEmail ? `email:${hashIdentifier(normalizedEmail)}` : null;
 
     (async () => {
+        let stepStarted = Date.now();
         const ipCounter = await getOrCreateExpiredCounter(collection, ipKey, now);
+        console.log('IP counter operation:', Date.now() - stepStarted, 'ms');
         if (ipCounter && ipCounter.count >= IP_LIMIT) {
             return sendTooManyRequests(res, retryAfterSeconds(ipCounter.expiresAt, now));
         }
 
         if (emailKey) {
+            let stepStarted = Date.now();
             const emailCounter = await getCounter(collection, emailKey, now);
+            console.log('Email counter operation:', Date.now() - stepStarted, 'ms');
             if (emailCounter && emailCounter.count >= EMAIL_FAILURE_LIMIT) {
                 return sendTooManyRequests(res, retryAfterSeconds(emailCounter.expiresAt, now));
             }
 
+             stepStarted = Date.now();
             const lockOwner = await acquireEmailLockWithWait(lockCollection, emailKey);
+            console.log('lockOwner operation:', Date.now() - stepStarted, 'ms');
             console.log('Email lock acquired:', {
                 lockWaitMs: Date.now() - requestStartedAt
             });
@@ -235,8 +241,9 @@ module.exports = async function loginRateLimit(req, res, next) {
                     message: 'Login service temporarily unavailable.'
                 });
             }
-
+             stepStarted = Date.now();
             const emailCounterAfterLock = await getCounter(collection, emailKey, new Date());
+            console.log('EmailCounterAfterLock counter operation:', Date.now() - stepStarted, 'ms');
             if (emailCounterAfterLock && emailCounterAfterLock.count >= EMAIL_FAILURE_LIMIT) {
                 await releaseEmailLock(lockCollection, emailKey, lockOwner);
                 return sendTooManyRequests(
@@ -260,8 +267,9 @@ module.exports = async function loginRateLimit(req, res, next) {
                 });
             });
         }
-
+        stepStarted = Date.now();
         const incrementedIpCounter = await incrementCounter(collection, ipKey, now);
+        console.log('Incremented IP counter operation:', Date.now() - stepStarted, 'ms');
         if (incrementedIpCounter.count > IP_LIMIT) {
             return sendTooManyRequests(res, retryAfterSeconds(incrementedIpCounter.expiresAt, now));
         }
