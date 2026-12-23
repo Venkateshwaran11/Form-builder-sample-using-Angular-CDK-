@@ -26,17 +26,25 @@ function retryAfterSeconds(expiresAt, now = new Date()) {
 }
 
 async function getCollection(collectionName = COLLECTION_NAME) {
-    console.log('MongoDB connection state:', {
-        readyState: mongoose.connection.readyState,
-        hasDatabase: !!mongoose.connection.db,
-        collectionName
-    });
+    try {
+        if (mongoose.connection.readyState !== 1) {
+            await mongoose.connection.asPromise();
+        }
 
-    if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+        if (!mongoose.connection.db) {
+            return null;
+        }
+
+        return mongoose.connection.db.collection(collectionName);
+
+    } catch (error) {
+        console.error('MongoDB collection access failed:', {
+            collectionName,
+            message: error.message
+        });
+
         return null;
     }
-
-    return mongoose.connection.db.collection(collectionName);
 }
 
 async function ensureIndexes(collection) {
