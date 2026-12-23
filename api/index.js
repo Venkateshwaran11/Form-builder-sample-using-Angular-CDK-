@@ -16,7 +16,7 @@ console.log("Server started at:", new Date().toISOString());
 console.log("PID:", process.pid);
 
 const app = express();
-app.set('trust proxy', 1);
+// app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/formbuilder';
 
