@@ -5,8 +5,8 @@ const registerAndLoginController = require('../controllers/registerAndLoginContr
 const loginRateLimit = require('../middlewares/loginRateLimit.middleware');
 
 router.post('/register', registerAndLoginController.registerUser);
-// router.post('/login', loginRateLimit, registerAndLoginController.loginUser);
-router.post('/login', registerAndLoginController.loginUser);
+router.post('/login', loginRateLimit, registerAndLoginController.loginUser);
+// router.post('/login', registerAndLoginController.loginUser);
 router.post('/forgot-password', registerAndLoginController.requestPasswordReset);
 router.post('/reset-password/:token', registerAndLoginController.resetPassword);
 

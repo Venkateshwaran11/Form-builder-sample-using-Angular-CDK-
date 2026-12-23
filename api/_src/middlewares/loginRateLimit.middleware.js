@@ -26,6 +26,12 @@ function retryAfterSeconds(expiresAt, now = new Date()) {
 }
 
 async function getCollection(collectionName = COLLECTION_NAME) {
+    console.log('MongoDB connection state:', {
+        readyState: mongoose.connection.readyState,
+        hasDatabase: !!mongoose.connection.db,
+        collectionName
+    });
+
     if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
         return null;
     }
