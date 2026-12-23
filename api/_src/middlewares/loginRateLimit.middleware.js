@@ -194,6 +194,7 @@ function sendTooManyRequests(res, retryAfterSeconds) {
 }
 
 module.exports = async function loginRateLimit(req, res, next) {
+    const requestStartedAt = Date.now();
     const collection = await getCollection();
     const lockCollection = await getCollection(LOCK_COLLECTION_NAME);
     if (!collection || !lockCollection) {
@@ -226,6 +227,9 @@ module.exports = async function loginRateLimit(req, res, next) {
             }
 
             const lockOwner = await acquireEmailLockWithWait(lockCollection, emailKey);
+            console.log('Email lock acquired:', {
+                lockWaitMs: Date.now() - requestStartedAt
+            });
             if (!lockOwner) {
                 return res.status(503).json({
                     message: 'Login service temporarily unavailable.'
@@ -242,6 +246,10 @@ module.exports = async function loginRateLimit(req, res, next) {
             }
 
             res.once('finish', () => {
+                console.log('Login request timing:', {
+                    statusCode: res.statusCode,
+                    totalMs: Date.now() - requestStartedAt
+                });
                 (async () => {
                 if (res.locals.loginFailureType === 'credential_failure') {
                         await incrementCounter(collection, emailKey, new Date());
@@ -257,7 +265,9 @@ module.exports = async function loginRateLimit(req, res, next) {
         if (incrementedIpCounter.count > IP_LIMIT) {
             return sendTooManyRequests(res, retryAfterSeconds(incrementedIpCounter.expiresAt, now));
         }
-
+        console.log('Rate limiter completed:', {
+            middlewareMs: Date.now() - requestStartedAt
+        });
         next();
     })().catch(() => {
         if (!res.headersSent) {
