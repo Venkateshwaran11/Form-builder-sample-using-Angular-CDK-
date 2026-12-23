@@ -68,7 +68,7 @@ await mongoose.connect(MONGODB_URI)
     message: err.message,
     cause: err.cause?.message || null,
     servers: serverDetails
-  }););
+  });
 }
 connectDB()
 const swaggerOptions = require('./swagger.json');
