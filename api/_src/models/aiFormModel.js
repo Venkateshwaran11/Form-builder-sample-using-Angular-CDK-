@@ -93,11 +93,50 @@ export const formSchema = {
                                 id: { type: "string" },
                                 name: { type: "string" },
                                 label: { type: "string" },
-                                type: { type: "string" },
-                                placeholder: { type: "string" },
+                                type: {
+                                    type: "string",
+                                    enum: [
+                                        "text",
+                                        "number",
+                                        "date",
+                                        "dropdown",
+                                        "checkbox",
+                                        "email",
+                                        "currency",
+                                        "textarea"
+                                    ]
+                                },
+                                placeholder: { type: ["string", "null"] },
+                                options: {
+                                    type: "array",
+                                    items: {
+                                        type: "object",
+                                        properties: {
+                                            label: { type: "string" },
+                                            value: { type: ["string", "number", "boolean"] }
+                                        },
+                                        required: ["label", "value"],
+                                        additionalProperties: false
+                                    }
+                                },
                                 required: { type: "boolean" },
-                                currency: { type: "string" }
-                            }
+                                currency: { type: ["string", "null"] },
+                                defaultValue: { type: ["string", "number", "boolean", "null"] },
+                                width: { type: ["string", "null"] }
+                            },
+                            required: [
+                                "id",
+                                "name",
+                                "label",
+                                "type",
+                                "placeholder",
+                                "options",
+                                "required",
+                                "currency",
+                                "defaultValue",
+                                "width"
+                            ],
+                            additionalProperties: false
                         }
                     },
 
@@ -169,6 +208,7 @@ export const formSchema = {
                     "disabled",
                     "width",
                     "options",
+                    "columns",
                     "validations",
                     "min",
                     "max",
