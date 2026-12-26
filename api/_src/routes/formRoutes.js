@@ -8,10 +8,15 @@ router.post('/draft', auth, formController.saveDraft);
 
 router.get('/',auth,  formController.getAllForms);
 router.get('/dashboard', auth, formController.getFormsDashboard);
+router.get('/trash', auth, formController.getTrashForms);
+router.get('/admin/trash-retention', auth, formController.getTrashRetention);
+router.put('/admin/trash-retention', auth, formController.setTrashRetention);
 router.get('/admin/overview', auth, formController.getAdminForms);
 router.get('/:id', auth, formController.getFormById);
 router.get('/publicForms/:id', formController.getFormById);
 router.delete('/:name', auth, formController.deleteForm);
+router.post('/:name/restore', auth, formController.restoreForm);
+router.delete('/trash/:name', auth, formController.permanentlyDeleteForm);
 
 // Versioning Endpoints
 router.post('/:id/publish', auth, formController.publishVersion);

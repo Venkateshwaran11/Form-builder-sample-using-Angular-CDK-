@@ -8,6 +8,5 @@ const ResponseSchema = new mongoose.Schema({
   // submittedBy: { type: String, default: 'anonymous' },
   // updatedAt: { type: Date,default: Date.now }
 }, { strict: false }); // Disable strict mode to allow dynamic fields
-// ResponseSchema.index({ formId: 1, formVersion: 1 });
-// ResponseSchema.index({ submittedAt: -1 });
+ResponseSchema.index({ formId: 1, submittedAt: -1 });
 module.exports = mongoose.model('Response', ResponseSchema);

@@ -6,6 +6,14 @@ const User = require('../models/User');
 exports.saveResponse = async (req, res) => {
   try {
     const { formId, data } = req.body;
+    const form = await Form.findOne({
+      name: formId,
+      deletedAt: null,
+      $or: [{ trashStatus: 'active' }, { trashStatus: { $exists: false } }]
+    }).select('_id');
+    if (!form) {
+      return res.status(404).json({ error: 'Active form not found' });
+    }
     const submission = new Response({ formId, data });
     await submission.save();
     res.status(201).json(submission);
@@ -24,10 +32,10 @@ exports.getResponsesByFormId = async (req, res) => {
 
     const formId = req.params.formId;
     let form = /^[a-f\d]{24}$/i.test(formId)
-      ? await Form.findById(formId).select('name createdBy assignments')
-      : await Form.findOne({ name: formId }).select('name createdBy assignments');
+      ? await Form.findOne({ _id: formId, deletedAt: null, $or: [{ trashStatus: 'active' }, { trashStatus: { $exists: false } }] }).select('name createdBy assignments')
+      : await Form.findOne({ name: formId, deletedAt: null, $or: [{ trashStatus: 'active' }, { trashStatus: { $exists: false } }] }).select('name createdBy assignments');
     if (!form && /^[a-f\d]{24}$/i.test(formId)) {
-      form = await Form.findOne({ name: formId }).select('name createdBy assignments');
+      form = await Form.findOne({ name: formId, deletedAt: null, $or: [{ trashStatus: 'active' }, { trashStatus: { $exists: false } }] }).select('name createdBy assignments');
     }
     if (!form) {
       return res.status(404).json({ error: 'Form not found' });
@@ -48,7 +56,7 @@ exports.getResponsesByFormId = async (req, res) => {
       return res.status(403).json({ error: 'You do not have permission to view these responses' });
     }
 
-    const responses = await Response.find({ formId: formId }).sort({ submittedAt: -1 });
+    const responses = await Response.find({ formId: form.name }).sort({ submittedAt: -1 });
     res.json(responses);
   } catch (err) {
     res.status(500).json({ error: err.message });

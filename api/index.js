@@ -40,7 +40,8 @@ if (process.env.NODE_ENV === 'production' && !process.env.VERCEL) {
   app.use(express.static(distPath));
 }
 
-const { initInactivityCron, checkAndDeactivateInactiveUsers ,dailyMonitorLoginUsers} = require('./_src/services/cronService');
+const { initInactivityCron, initTrashPurgeCron, checkAndDeactivateInactiveUsers ,dailyMonitorLoginUsers} = require('./_src/services/cronService');
+const { purgeExpiredTrash } = require('./_src/services/formTrashService');
 
 // Database Connection
 async function connectDB(){
@@ -50,6 +51,7 @@ await mongoose.connect(MONGODB_URI)
     // Run in-memory cron only in persistent environments (local / VPS), Vercel uses Vercel Cron endpoint
     if (!process.env.VERCEL) {
       initInactivityCron();
+      initTrashPurgeCron();
     }
   })
   .catch(err =>{
@@ -101,6 +103,20 @@ app.get('/api/cron/inactivity', async (req, res) => {
     }
     const result = await checkAndDeactivateInactiveUsers();
     await dailyMonitorLoginUsers();
+    const purgeResult = await purgeExpiredTrash();
+    res.status(200).json({ success: true, ...result, purge: purgeResult });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/cron/trash-purge', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const result = await purgeExpiredTrash();
     res.status(200).json({ success: true, ...result });
   } catch (err) {
     res.status(500).json({ error: err.message });

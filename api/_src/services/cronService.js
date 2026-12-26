@@ -2,6 +2,7 @@ const cron = require('node-cron');
 const User = require('../models/User');
 const emailService = require('./emailService');
 const { sendTelegramAlert } = require('./telegramService');
+const { purgeExpiredTrash } = require('./formTrashService');
 
 /**
  * Checks all active users whose last login date is older than 7 days,
@@ -127,23 +128,37 @@ function initInactivityCron() {
   // Default: daily at midnight ('0 0 * * *')
   const cronSchedule = process.env.INACTIVITY_CRON_SCHEDULE || '0 0 * * *';
 
-  cron.schedule(cronSchedule, async () => {
-    console.log(`⏰ [Cron Triggered] Running daily inactivity check at ${new Date().toISOString()}...`);
-    try {
-      const result = await checkAndDeactivateInactiveUsers();
-      console.log(`✅ [Cron Completed] Inactivity check finished. Deactivated ${result.deactivatedCount} user(s).`);
-      const yesterdayLoginUsers = await dailyMonitorLoginUsers();
-      console.log('[Monitor] Completed checking yesterday login users.'+yesterdayLoginUsers.length+" users have been logged in");
-    } catch (err) {
-      console.error('❌ [Cron Error] Inactivity job failed:', err.message);
-    }
-  });
+  // cron.schedule(cronSchedule, async () => {
+  //   console.log(`⏰ [Cron Triggered] Running daily inactivity check at ${new Date().toISOString()}...`);
+  //   try {
+  //     const result = await checkAndDeactivateInactiveUsers();
+  //     console.log(`✅ [Cron Completed] Inactivity check finished. Deactivated ${result.deactivatedCount} user(s).`);
+  //     const yesterdayLoginUsers = await dailyMonitorLoginUsers();
+  //     console.log('[Monitor] Completed checking yesterday login users.'+yesterdayLoginUsers.length+" users have been logged in");
+  //   } catch (err) {
+  //     console.error('❌ [Cron Error] Inactivity job failed:', err.message);
+  //   }
+  // });
 // dailyMonitorLoginUsers()
   console.log(`⏰ Inactivity cron job initialized with schedule: "${cronSchedule}"`);
 }
 
+function initTrashPurgeCron() {
+  const cronSchedule = process.env.TRASH_PURGE_CRON_SCHEDULE || '15 0 * * *';
+  cron.schedule(cronSchedule, async () => {
+    try {
+      const result = await purgeExpiredTrash();
+      console.log(`✅ [Trash Purge] Purged ${result.purgedForms} form(s) and ${result.purgedResponses} response(s).`);
+    } catch (err) {
+      console.error('❌ [Trash Purge] Job failed:', err.message);
+    }
+  });
+  console.log(`⏰ Trash purge cron job initialized with schedule: "${cronSchedule}"`);
+}
+
 module.exports = {
   initInactivityCron,
+  initTrashPurgeCron,
   checkAndDeactivateInactiveUsers,
   dailyMonitorLoginUsers
 };

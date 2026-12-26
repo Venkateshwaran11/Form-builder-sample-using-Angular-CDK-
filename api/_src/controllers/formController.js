@@ -2,6 +2,32 @@ const Form = require('../models/Form');
 const Response = require('../models/Response');
 const FormVersion = require('../models/FormVersion');
 const User = require('../models/User');
+const formTrashService = require('../services/formTrashService');
+const { evaluateFormAccess, hasFormPermission, FORM_PERMISSIONS } = require('../middlewares/formAuthorization.middleware');
+
+async function getAuthorizedTrashForm(req, res, permission = FORM_PERMISSIONS.delete) {
+  const actorId = req.user?.user || req.user?.id || req.user?._id;
+  if (!actorId) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return null;
+  }
+  const actor = await User.findById(actorId).select('role');
+  if (!actor) {
+    res.status(401).json({ error: 'User not found' });
+    return null;
+  }
+  const form = await Form.findOne({ name: req.params.name, trashStatus: 'trashed', deletedAt: { $ne: null } });
+  if (!form) {
+    res.status(404).json({ error: 'Trashed form not found' });
+    return null;
+  }
+  const access = evaluateFormAccess({ actorId, accountRole: actor.role, form });
+  if (!hasFormPermission(access, permission)) {
+    res.status(403).json({ error: 'You do not have permission to manage this form' });
+    return null;
+  }
+  return form;
+}
 // Save or Update a Form Config
 exports.saveOrUpdateForm = async (req, res) => {
   try {
@@ -51,6 +77,7 @@ exports.getAllForms = async (req, res) => {
     }
 
     let query = {
+      deletedAt: null,
       $or: [
         { createdBy: userId },
         { "assignments.userId": userId }
@@ -207,7 +234,8 @@ exports.getFormsDashboard = async (req, res) => {
       conditions.push({ [dateField === 'created' ? 'createdAt' : 'updatedAt']: dateRange });
     }
 
-    const query = conditions.length ? { $and: conditions } : {};
+    conditions.push({ deletedAt: null });
+    const query = { $and: conditions };
     const forms = await Form.find(query)
       .select('name displayName status config draftConfig publishedConfig createdAt updatedAt createdBy modifiedBy assignments')
       .sort({ updatedAt: -1, _id: -1 })
@@ -435,22 +463,110 @@ exports.getAdminForms = async (req, res) => {
 // Get form by id
 exports.getFormById = async (req, res) => {
   try {
-    const form = await Form.findById(req.params.id)
+    const form = /^[a-f\d]{24}$/i.test(req.params.id)
+      ? await Form.findOne({ _id: req.params.id, deletedAt: null })
+      : await Form.findOne({ name: req.params.id, deletedAt: null });
     res.json(form);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
 
-// Delete a Form Definition
+// Move a form and its associated responses (via form-level trash state) to trash.
 exports.deleteForm = async (req, res) => {
   try {
-    const result = await Form.findOneAndDelete({ name: req.params.name });
-    if (!result) return res.status(404).json({ error: 'Form not found' });
-    await Response.deleteMany({ formId: req.params.name });
-    res.json({ message: 'Form and associated responses deleted successfully' });
+    const actorId = req.user?.user || req.user?.id || req.user?._id;
+    if (!actorId) return res.status(401).json({ error: 'Unauthorized' });
+    const actor = await User.findById(actorId).select('role');
+    if (!actor) return res.status(401).json({ error: 'User not found' });
+    const form = await Form.findOne({
+      name: req.params.name,
+      deletedAt: null,
+      $or: [{ trashStatus: 'active' }, { trashStatus: { $exists: false } }]
+    });
+    if (!form) return res.status(404).json({ error: 'Form not found' });
+    const access = evaluateFormAccess({ actorId, accountRole: actor.role, form });
+    if (!hasFormPermission(access, FORM_PERMISSIONS.delete)) {
+      return res.status(403).json({ error: 'You do not have permission to delete this form' });
+    }
+    await formTrashService.moveToTrash(form, actorId);
+    res.json({
+      message: 'Form moved to trash',
+      form: { name: form.name, deletedAt: form.deletedAt, deletedBy: form.deletedBy, purgeAt: form.purgeAt }
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+};
+
+exports.getTrashForms = async (req, res) => {
+  try {
+    const actorId = req.user?.user || req.user?.id || req.user?._id;
+    if (!actorId) return res.status(401).json({ error: 'Unauthorized' });
+    const actor = await User.findById(actorId).select('role');
+    if (!actor) return res.status(401).json({ error: 'User not found' });
+
+    const query = actor.role === 'admin'
+      ? { trashStatus: 'trashed', deletedAt: { $ne: null } }
+      : {
+          trashStatus: 'trashed',
+          deletedAt: { $ne: null },
+          $or: [{ createdBy: String(actorId) }, { 'assignments.userId': String(actorId) }]
+        };
+    const forms = await Form.find(query).sort({ deletedAt: -1 }).lean();
+    res.json(forms);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+exports.restoreForm = async (req, res) => {
+  try {
+    const form = await getAuthorizedTrashForm(req, res);
+    if (!form) return;
+    await formTrashService.restoreFromTrash(form);
+    res.json({ message: 'Form restored', form: { name: form.name, deletedAt: form.deletedAt, purgeAt: form.purgeAt } });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+exports.permanentlyDeleteForm = async (req, res) => {
+  try {
+    const form = await getAuthorizedTrashForm(req, res);
+    if (!form) return;
+    await Response.deleteMany({ formId: form.name });
+    await Form.deleteOne({ _id: form._id });
+    res.json({ message: 'Form and associated responses permanently deleted' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+exports.getTrashRetention = async (req, res) => {
+  try {
+    const actorId = req.user?.user || req.user?.id || req.user?._id;
+    const actor = actorId ? await User.findById(actorId).select('role') : null;
+    if (!actor || actor.role !== 'admin') return res.status(403).json({ error: 'Administrator access required' });
+    res.json(await formTrashService.getSetting());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+exports.setTrashRetention = async (req, res) => {
+  try {
+    const actorId = req.user?.user || req.user?.id || req.user?._id;
+    const actor = actorId ? await User.findById(actorId).select('role') : null;
+    if (!actor || actor.role !== 'admin') return res.status(403).json({ error: 'Administrator access required' });
+    const retentionDays = Number(req.body?.retentionDays);
+    if (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 3650) {
+      return res.status(400).json({ error: 'retentionDays must be an integer between 1 and 3650' });
+    }
+    const setting = await formTrashService.setRetentionDays(retentionDays, String(actorId));
+    res.json(setting);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 };
 

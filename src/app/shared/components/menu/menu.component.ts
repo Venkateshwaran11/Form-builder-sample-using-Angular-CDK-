@@ -51,7 +51,7 @@ export class MenuComponent {
     { id: 'recent', label: 'Recent', icon: 'schedule' },
     { id: 'starred', label: 'Starred', icon: 'star_outline', badge: 3 },
     { id: 'shared', label: 'Shared with me', icon: 'people_outline', badge: 2 },
-    { id: 'archive', label: 'Archive & Trash', icon: 'delete_outline' },
+    { id: 'archive', label: 'Archive & Trash', icon: 'delete_outline', route: '/trash' },
   ];
 
   folderItems = [
@@ -135,7 +135,8 @@ export class MenuComponent {
     const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
     const builderRoute = path === '/builder' || path.startsWith('/builder/');
     const routeItem = this.mainNavItems.find((item) => item.route === path);
+    const viewRouteItem = this.viewItems.find((item) => item.route === path);
 
-    this.activeItem.set(builderRoute ? 'builder' : routeItem?.id ?? '');
+    this.activeItem.set(builderRoute ? 'builder' : (routeItem?.id ?? viewRouteItem?.id ?? ''));
   }
 }

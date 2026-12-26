@@ -26,6 +26,11 @@ const FormSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now },
   createdBy: { type: String, required: true },
   modifiedBy: { type: String, default: null },
+  deletedAt: { type: Date, default: null },
+  deletedBy: { type: String, default: null },
+  purgeAt: { type: Date, default: null },
+  // Compatibility for the completed backend contract; trashed state is primarily deletedAt/purgeAt.
+  trashStatus: { type: String, enum: ['active', 'trashed'], default: 'active', index: true },
   assignments: [
     {
       userId: { type: String, required: true },
@@ -34,6 +39,9 @@ const FormSchema = new mongoose.Schema({
     }
   ]
 });
+
+FormSchema.index({ deletedAt: 1, purgeAt: 1 });
+FormSchema.index({ trashStatus: 1, deletedAt: 1, purgeAt: 1 });
 
 // Synchronize draftConfig and config so legacy code reading/writing either works smoothly
 FormSchema.pre('save', function(next) {
