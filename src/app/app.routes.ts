@@ -26,6 +26,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/admin-forms/admin-forms.component').then(m => m.AdminFormsComponent),
     canActivate: [authGuardGuard, adminGuard]
   },
+  {
+    path: 'trash',
+    loadComponent: () => import('./pages/trash/trash.component').then(m => m.TrashComponent),
+    canActivate: [authGuardGuard]
+  },
   { 
     path: 'builder', 
     loadComponent: () => import('./pages/builder/builder.component').then(m => m.BuilderComponent),

@@ -236,11 +236,11 @@ export class HomeComponent implements OnInit, OnDestroy {
     event.stopPropagation();
     const result = this.dialog.open(ConfirmDialogComponent, {
       data: {
-        title: 'Delete Form',
-        message: `Are you sure you want to delete this form: ${form.displayName}?`,
+        title: 'Move Form to Trash',
+        message: `Move "${form.displayName || form.name}" and its associated responses to trash?`,
         type: 'danger',
-        confirmText: 'Yes',
-        cancelText: 'No'
+        confirmText: 'Move to Trash',
+        cancelText: 'Cancel'
       },
       width: '440px',
       disableClose: true,
@@ -248,9 +248,12 @@ export class HomeComponent implements OnInit, OnDestroy {
     })
     const isConfirmed = await firstValueFrom(result.afterClosed());
     if (isConfirmed) {
-      this.http.delete(`${this.apiUrl}/forms/${form.name}`).subscribe({
-        next: () => this.loadForms(),
-        error: (err) => console.error('Error deleting form', err)
+      this.http.delete(`${this.apiUrl}/forms/${encodeURIComponent(form.name)}`).subscribe({
+        next: (response: any) => {
+          this.snackbar.success(response?.message || 'Form moved to trash');
+          this.loadForms();
+        },
+        error: (err) => this.snackbar.error(err.error?.error || 'Could not move form to trash')
       });
     }
   }

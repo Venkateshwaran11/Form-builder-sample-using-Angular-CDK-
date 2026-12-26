@@ -1,0 +1,53 @@
+<div class="trash-layout">
+  <app-menu [formCount]="0"></app-menu>
+  <main class="trash-content">
+    <header class="trash-header">
+      <div>
+        <h1>Archive &amp; Trash</h1>
+        <p>Restore trashed forms or permanently delete them.</p>
+      </div>
+      <button type="button" class="refresh-button" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        Refresh
+      </button>
+    </header>
+
+    @if (isLoading()) {
+      <div class="state">Loading trashed forms...</div>
+    } @else if (errorMessage()) {
+      <div class="state error">{{ errorMessage() }}</div>
+    } @else if (forms().length === 0) {
+      <div class="empty-state">
+        <mat-icon>delete_outline</mat-icon>
+        <h2>Trash is empty</h2>
+        <p>Forms moved to trash appear here.</p>
+      </div>
+    } @else {
+      <div class="trash-table">
+        <div class="trash-row trash-heading">
+          <span>Form</span>
+          <span>Moved to trash</span>
+          <span>Scheduled purge</span>
+          <span>Actions</span>
+        </div>
+        @for (form of forms(); track form._id || form.name) {
+          <div class="trash-row">
+            <strong>{{ form.displayName || form.name }}</strong>
+            <span>{{ formatDate(form.deletedAt) }}</span>
+            <span>{{ formatDate(form.purgeAt) }}</span>
+            <div class="actions">
+              <button type="button" class="restore-button" (click)="restore(form)">
+                <mat-icon>restore</mat-icon>
+                Restore
+              </button>
+              <button type="button" class="delete-button" (click)="permanentlyDelete(form)">
+                <mat-icon>delete_forever</mat-icon>
+                Delete permanently
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </main>
+</div>

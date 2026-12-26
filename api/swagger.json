@@ -243,6 +243,51 @@
           }
         }
       },
+      "/forms/trash": {
+        "get": {
+          "summary": "List trashed forms",
+          "description": "Administrators receive all trashed forms; other users receive trashed forms they own or are assigned to.",
+          "tags": ["Forms"],
+          "security": [{ "bearerAuth": [] }],
+          "responses": { "200": { "description": "Trashed forms" }, "401": { "description": "Unauthorized" } }
+        }
+      },
+      "/forms/{name}/restore": {
+        "post": {
+          "summary": "Restore a trashed form",
+          "tags": ["Forms"],
+          "security": [{ "bearerAuth": [] }],
+          "parameters": [{ "name": "name", "in": "path", "required": true, "schema": { "type": "string" } }],
+          "responses": { "200": { "description": "Form restored" }, "404": { "description": "Trashed form not found" }, "403": { "description": "Permission denied" } }
+        }
+      },
+      "/forms/trash/{name}": {
+        "delete": {
+          "summary": "Permanently delete a trashed form and its responses",
+          "tags": ["Forms"],
+          "security": [{ "bearerAuth": [] }],
+          "parameters": [{ "name": "name", "in": "path", "required": true, "schema": { "type": "string" } }],
+          "responses": { "200": { "description": "Form and responses permanently deleted" }, "404": { "description": "Trashed form not found" }, "403": { "description": "Permission denied" } }
+        }
+      },
+      "/forms/admin/trash-retention": {
+        "get": {
+          "summary": "Get form trash retention",
+          "tags": ["Forms"],
+          "security": [{ "bearerAuth": [] }],
+          "responses": { "200": { "description": "Retention setting" }, "403": { "description": "Administrator access required" } }
+        },
+        "put": {
+          "summary": "Set form trash retention",
+          "tags": ["Forms"],
+          "security": [{ "bearerAuth": [] }],
+          "requestBody": {
+            "required": true,
+            "content": { "application/json": { "schema": { "type": "object", "required": ["retentionDays"], "properties": { "retentionDays": { "type": "integer", "minimum": 1, "maximum": 3650, "default": 30 } } } } }
+          },
+          "responses": { "200": { "description": "Updated retention setting" }, "400": { "description": "Invalid retentionDays" }, "403": { "description": "Administrator access required" } }
+        }
+      },
       "/forms/admin/overview": {
         "get": {
           "summary": "List forms for administrators",
