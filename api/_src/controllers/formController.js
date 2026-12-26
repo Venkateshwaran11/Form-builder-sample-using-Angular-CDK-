@@ -102,7 +102,7 @@ exports.getAllForms = async (req, res) => {
     const counts = await Response.aggregate([
       {
         $match: {
-          formId: { $in: forms.map(form => form.name) }
+          formId: { $in: forms.map(form => form._id.toString()) }
         }
       },
       {
@@ -119,7 +119,7 @@ exports.getAllForms = async (req, res) => {
 
     const formsWithCounts = forms.map(form => ({
       ...form,
-      responseCount: countMap.get(form.name) ?? 0
+      responseCount: countMap.get(form._id) ?? 0
     }));
     res.json(formsWithCounts);
   } catch (err) {
@@ -252,7 +252,7 @@ exports.getFormsDashboard = async (req, res) => {
       Form.countDocuments({ $and: [query, { status: 'archived' }] }),
       forms.length
         ? Response.aggregate([
-            { $match: { formId: { $in: forms.map(form => form._id) } } },
+            { $match: { formId: { $in: forms.map(form => form._id.toString()) } } },
             { $group: { _id: '$formId', responseCount: { $sum: 1 } } }
           ])
         : Promise.resolve([]),
@@ -290,7 +290,7 @@ exports.getFormsDashboard = async (req, res) => {
     );
     const dashboardForms = forms.map(form => ({
       ...form,
-      responseCount: responseCountByFormName.get(form.name) ?? 0
+      responseCount: responseCountByFormName.get(String(form._id)) ?? 0
     }));
     const responseTrend = Array.from({ length: 7 }, (_, index) => {
       const date = new Date(trendStart);
@@ -394,7 +394,7 @@ exports.getAdminForms = async (req, res) => {
 
     const responseCounts = forms.length
       ? await Response.aggregate([
-          { $match: { formId: { $in: forms.map(form => form.name) } } },
+          { $match: { formId: { $in: forms.map(form => form._id.toString()) } } },
           { $group: { _id: '$formId', responseCount: { $sum: 1 } } }
         ])
       : [];
@@ -423,7 +423,7 @@ exports.getAdminForms = async (req, res) => {
         name: form.name,
         displayName: form.displayName,
         fieldCount: fields.length,
-        responseCount: responseCountByFormName.get(form.name) ?? 0,
+        responseCount: responseCountByFormName.get(String(form._id)) ?? 0,
         createdAt: form.createdAt,
         updatedAt: form.updatedAt,
         status: form.status,

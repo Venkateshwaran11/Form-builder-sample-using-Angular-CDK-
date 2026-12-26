@@ -63,7 +63,7 @@ async function purgeExpiredTrash(now = new Date()) {
   let purgedForms = 0;
   let purgedResponses = 0;
   for (const form of expiredForms) {
-    const responseResult = await Response.deleteMany({ formId: form.name });
+    const responseResult = await Response.deleteMany({ formId: form._id });
     const formResult = await Form.deleteOne({
       _id: form._id,
       trashStatus: 'trashed',

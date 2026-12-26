@@ -7,7 +7,7 @@ exports.saveResponse = async (req, res) => {
   try {
     const { formId, data } = req.body;
     const form = await Form.findOne({
-      name: formId,
+      _id: formId,
       deletedAt: null,
       $or: [{ trashStatus: 'active' }, { trashStatus: { $exists: false } }]
     }).select('_id');
@@ -56,7 +56,7 @@ exports.getResponsesByFormId = async (req, res) => {
       return res.status(403).json({ error: 'You do not have permission to view these responses' });
     }
 
-    const responses = await Response.find({ formId: form.name }).sort({ submittedAt: -1 });
+    const responses = await Response.find({ formId: form._id }).sort({ submittedAt: -1 });
     res.json(responses);
   } catch (err) {
     res.status(500).json({ error: err.message });

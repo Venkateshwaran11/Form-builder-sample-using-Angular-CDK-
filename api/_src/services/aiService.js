@@ -32,6 +32,7 @@ dropdown
 multiselect
 heading
 file
+table
 
 
 IMPORTANT FIELD RULE:
@@ -48,6 +49,7 @@ disabled
 width
 options
 validations
+columns
 min
 max
 pattern
@@ -63,6 +65,10 @@ string -> ""
 unused scalar -> null
 options -> []
 validations -> []
+columns -> []
+
+For table fields, set "columns" to table column objects. For non-table fields,
+set "columns" to [].
 
 
 VALUE RULES:
@@ -199,6 +205,7 @@ Do not return Angular code.
       disabled: Boolean(field.disabled),
       width: field.width || '100%',
       options: Array.isArray(field.options) ? field.options : [],
+      columns: Array.isArray(field.columns) ? field.columns : [],
       validations: Array.isArray(field.validations) ? field.validations.filter(v => v && typeof v === 'object' && v.type) : [],
       min: field.min ?? null,
       max: field.max ?? null,
